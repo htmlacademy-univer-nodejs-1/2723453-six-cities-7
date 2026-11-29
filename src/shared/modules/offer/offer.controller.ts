@@ -1,16 +1,24 @@
-﻿import { inject, injectable } from 'inversify';
-import { Request, Response } from 'express';
-import { StatusCodes } from 'http-status-codes';
-import {BaseController, HttpError, HttpMethod, RequestBody, RequestParams} from '../../libs/rest/index.js';
-import { Logger } from '../../libs/logger/index.js';
+﻿import {inject, injectable} from 'inversify';
+import {Request, Response} from 'express';
+import {StatusCodes} from 'http-status-codes';
+import {
+  BaseController,
+  HttpError,
+  HttpMethod,
+  RequestBody,
+  RequestParams, ValidateDtoMiddleware,
+  ValidateObjectIdMiddleware
+} from '../../libs/rest/index.js';
+import {Logger} from '../../libs/logger/index.js';
 import {CityName, Component} from '../../types/index.js';
-import { fillDTO } from '../../helpers/index.js';
-import { OfferServiceInterface } from './offer-service.interface.js';
-import { UserServiceInterface } from '../user/index.js';
-import { OfferRdo } from './rdo/offer.rdo.js';
-import { OfferDetailsRdo } from './rdo/offer-details.rdo.js';
-import { CreateOfferRequest } from './create-offer-request.type.js';
-import { UpdateOfferRequest } from './update-offer-request.type.js';
+import {fillDTO} from '../../helpers/index.js';
+import {OfferServiceInterface} from './offer-service.interface.js';
+import {UserServiceInterface} from '../user/index.js';
+import {OfferRdo} from './rdo/offer.rdo.js';
+import {OfferDetailsRdo} from './rdo/offer-details.rdo.js';
+import {CreateOfferRequest} from './create-offer-request.type.js';
+import {UpdateOfferRequest} from './update-offer-request.type.js';
+import {CreateOfferDto, UpdateOfferDto} from './index.js';
 
 @injectable()
 export class OfferController extends BaseController {
@@ -22,14 +30,42 @@ export class OfferController extends BaseController {
     super(logger);
     this.logger.info('Register routes for OfferController...');
 
-    this.addRoute({ path: '/premium/:city', method: HttpMethod.Get, handler: this.getPremium });
-    this.addRoute({ path: '/favorites', method: HttpMethod.Get, handler: this.getFavorites });
-    this.addRoute({ path: '/', method: HttpMethod.Get, handler: this.index });
-    this.addRoute({ path: '/', method: HttpMethod.Post, handler: this.create });
-    this.addRoute({ path: '/:offerId', method: HttpMethod.Get, handler: this.show });
-    this.addRoute({ path: '/:offerId', method: HttpMethod.Patch, handler: this.update });
-    this.addRoute({ path: '/:offerId', method: HttpMethod.Delete, handler: this.delete });
-    this.addRoute({ path: '/:offerId/favorite', method: HttpMethod.Post, handler: this.toggleFavorite });
+    this.addRoute({path: '/premium/:city', method: HttpMethod.Get, handler: this.getPremium});
+    this.addRoute({path: '/favorites', method: HttpMethod.Get, handler: this.getFavorites});
+    this.addRoute({path: '/', method: HttpMethod.Get, handler: this.index});
+    this.addRoute({
+      path: '/',
+      method: HttpMethod.Post,
+      handler: this.create,
+      middlewares: [new ValidateDtoMiddleware(CreateOfferDto)]
+    });
+    this.addRoute({
+      path: '/:offerId',
+      method: HttpMethod.Get,
+      handler: this.show,
+      middlewares: [new ValidateObjectIdMiddleware('offerId')],
+    });
+    this.addRoute({
+      path: '/:offerId',
+      method: HttpMethod.Patch,
+      handler: this.update,
+      middlewares: [
+        new ValidateObjectIdMiddleware('offerId'),
+        new ValidateDtoMiddleware(UpdateOfferDto),
+      ],
+    });
+    this.addRoute({
+      path: '/:offerId',
+      method: HttpMethod.Delete,
+      handler: this.delete,
+      middlewares: [new ValidateObjectIdMiddleware('offerId')],
+    });
+    this.addRoute({
+      path: '/:offerId/favorite',
+      method: HttpMethod.Post,
+      handler: this.toggleFavorite,
+      middlewares: [new ValidateObjectIdMiddleware('offerId')],
+    });
   }
 
   public async index(req: Request, res: Response): Promise<void> {
@@ -39,7 +75,7 @@ export class OfferController extends BaseController {
   }
 
   public async create(
-    { body }: CreateOfferRequest,
+    {body}: CreateOfferRequest,
     res: Response,
   ): Promise<void> {
     const result = await this.offerService.create(body);
@@ -47,10 +83,10 @@ export class OfferController extends BaseController {
   }
 
   public async show(
-    { params }: Request<{offerId: string}>,
+    {params}: Request<{ offerId: string }>,
     res: Response,
   ): Promise<void> {
-    const { offerId } = params;
+    const {offerId} = params;
     const offer = await this.offerService.findById(offerId);
 
     if (!offer) {
@@ -65,7 +101,7 @@ export class OfferController extends BaseController {
   }
 
   public async update(
-    { body, params }: UpdateOfferRequest,
+    {body, params}: UpdateOfferRequest,
     res: Response,
   ): Promise<void> {
     const updatedOffer = await this.offerService.updateById(params.offerId, body);
@@ -82,7 +118,7 @@ export class OfferController extends BaseController {
   }
 
   public async delete(
-    { params }: Request<{offerId: string}>,
+    {params}: Request<{ offerId: string }>,
     res: Response,
   ): Promise<void> {
     const deletedOffer = await this.offerService.deleteById(params.offerId);
@@ -99,7 +135,7 @@ export class OfferController extends BaseController {
   }
 
   public async getPremium(
-    { params }: Request<{city: CityName}>,
+    {params}: Request<{ city: CityName }>,
     res: Response,
   ): Promise<void> {
     const offers = await this.offerService.findPremiumByCity(params.city);
@@ -107,7 +143,7 @@ export class OfferController extends BaseController {
   }
 
   public async getFavorites(
-    { body }: Request<RequestParams, RequestBody, { userId: string }>,
+    {body}: Request<RequestParams, RequestBody, { userId: string }>,
     res: Response,
   ): Promise<void> {
     const offers = await this.userService.findFavorites(body.userId);
@@ -115,11 +151,11 @@ export class OfferController extends BaseController {
   }
 
   public async toggleFavorite(
-    req: Request<{offerId: string}, RequestBody, { userId: string; status: number }>,
+    req: Request<{ offerId: string }, RequestBody, { userId: string; status: number }>,
     res: Response,
   ): Promise<void> {
-    const { offerId } = req.params;
-    const { userId, status } = req.body;
+    const {offerId} = req.params;
+    const {userId, status} = req.body;
 
     const offerExists = await this.offerService.exists(offerId);
     if (!offerExists) {
