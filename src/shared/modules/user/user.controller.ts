@@ -2,9 +2,9 @@
 import {Request, Response} from 'express';
 import {StatusCodes} from 'http-status-codes';
 import {
-  BaseController,
+  BaseController, DocumentExistsMiddleware,
   HttpError,
-  HttpMethod,
+  HttpMethod, UploadFileMiddleware,
   ValidateDtoMiddleware,
   ValidateObjectIdMiddleware
 } from '../../libs/rest/index.js';
@@ -45,7 +45,11 @@ export class UserController extends BaseController {
       path: '/:userId/avatar',
       method: HttpMethod.Post,
       handler: this.uploadAvatar,
-      middlewares: [new ValidateObjectIdMiddleware('userId')]
+      middlewares: [
+        new ValidateObjectIdMiddleware('userId'),
+        new DocumentExistsMiddleware(this.userService, 'User', 'userId'),
+        new UploadFileMiddleware(this.configService.get('UPLOAD_DIRECTORY'), 'avatar'), //здесь последней лучше
+      ],
     });
   }
 
@@ -100,17 +104,20 @@ export class UserController extends BaseController {
     req: Request<{ userId: string }>,
     res: Response,
   ): Promise<void> {
-    const {userId} = req.params;
-    const updatedUser = await this.userService.updateById(userId, {avatarPath: req.body.avatarPath});
-
-    if (!updatedUser) {
+    if (!req.file) {
       throw new HttpError(
-        StatusCodes.NOT_FOUND,
-        `Пользователь с id ${userId} не найден.`,
+        StatusCodes.BAD_REQUEST,
+        'Avatar file is required',
         'UserController'
       );
     }
 
-    this.created(res, fillDTO(UserRdo, updatedUser));
+    await this.userService.updateById(req.params.userId, {
+      avatarPath: req.file.filename, //пока так, да и останется, думаю
+    });
+
+    this.created(res, {
+      filepath: req.file.path,
+    });
   }
 }

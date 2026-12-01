@@ -55,12 +55,25 @@ GET {{baseUrl}}/users/login HTTP/1.1
 
 ###
 
-# Обновление аватара пользователя (подставьте реальный ID в @userId наверху)
+# Обновление аватара пользователя (подставьте реальный ID в userId наверху)
 POST {{baseUrl}}/users/{{userId}}/avatar HTTP/1.1
 Content-Type: application/json
 
 {
   "avatarPath": "img/new-super-avatar.png"
 }
+
+###
+
+# Загрузка файла аватара пользователя
+POST {{baseUrl}}/users/{{userId}}/avatar HTTP/1.1
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
+
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="avatar"; filename="avatar-angelina.jpg"
+Content-Type: image/jpeg
+
+< ../../../../markup/img/avatar-angelina.jpg
+------WebKitFormBoundary7MA4YWxkTrZu0gW--
 
 ###

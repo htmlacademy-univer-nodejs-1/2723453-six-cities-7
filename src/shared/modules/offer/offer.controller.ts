@@ -1,9 +1,8 @@
 ﻿import {inject, injectable} from 'inversify';
 import {Request, Response} from 'express';
-import {StatusCodes} from 'http-status-codes';
 import {
   BaseController,
-  HttpError,
+  DocumentExistsMiddleware,
   HttpMethod,
   RequestBody,
   RequestParams, ValidateDtoMiddleware,
@@ -43,7 +42,10 @@ export class OfferController extends BaseController {
       path: '/:offerId',
       method: HttpMethod.Get,
       handler: this.show,
-      middlewares: [new ValidateObjectIdMiddleware('offerId')],
+      middlewares: [
+        new ValidateObjectIdMiddleware('offerId'),
+        new DocumentExistsMiddleware(this.offerService, 'Offer', 'offerId'),
+      ],
     });
     this.addRoute({
       path: '/:offerId',
@@ -52,19 +54,26 @@ export class OfferController extends BaseController {
       middlewares: [
         new ValidateObjectIdMiddleware('offerId'),
         new ValidateDtoMiddleware(UpdateOfferDto),
+        new DocumentExistsMiddleware(this.offerService, 'Offer', 'offerId'),
       ],
     });
     this.addRoute({
       path: '/:offerId',
       method: HttpMethod.Delete,
       handler: this.delete,
-      middlewares: [new ValidateObjectIdMiddleware('offerId')],
+      middlewares: [
+        new ValidateObjectIdMiddleware('offerId'),
+        new DocumentExistsMiddleware(this.offerService, 'Offer', 'offerId'),
+      ],
     });
     this.addRoute({
       path: '/:offerId/favorite',
       method: HttpMethod.Post,
       handler: this.toggleFavorite,
-      middlewares: [new ValidateObjectIdMiddleware('offerId')],
+      middlewares: [
+        new ValidateObjectIdMiddleware('offerId'),
+        new DocumentExistsMiddleware(this.offerService, 'Offer', 'offerId'),
+      ],
     });
   }
 
@@ -86,17 +95,7 @@ export class OfferController extends BaseController {
     {params}: Request<{ offerId: string }>,
     res: Response,
   ): Promise<void> {
-    const {offerId} = params;
-    const offer = await this.offerService.findById(offerId);
-
-    if (!offer) {
-      throw new HttpError(
-        StatusCodes.NOT_FOUND,
-        `Предложение с id ${offerId} не найдено.`,
-        'OfferController'
-      );
-    }
-
+    const offer = await this.offerService.findById(params.offerId);
     this.ok(res, fillDTO(OfferDetailsRdo, offer));
   }
 
@@ -105,15 +104,6 @@ export class OfferController extends BaseController {
     res: Response,
   ): Promise<void> {
     const updatedOffer = await this.offerService.updateById(params.offerId, body);
-
-    if (!updatedOffer) {
-      throw new HttpError(
-        StatusCodes.NOT_FOUND,
-        `Предложение с id ${params.offerId} не найдено.`,
-        'OfferController'
-      );
-    }
-
     this.ok(res, fillDTO(OfferDetailsRdo, updatedOffer));
   }
 
@@ -121,16 +111,7 @@ export class OfferController extends BaseController {
     {params}: Request<{ offerId: string }>,
     res: Response,
   ): Promise<void> {
-    const deletedOffer = await this.offerService.deleteById(params.offerId);
-
-    if (!deletedOffer) {
-      throw new HttpError(
-        StatusCodes.NOT_FOUND,
-        `Предложение с id ${params.offerId} не найдено.`,
-        'OfferController'
-      );
-    }
-
+    await this.offerService.deleteById(params.offerId);
     this.noContent(res);
   }
 
@@ -156,15 +137,6 @@ export class OfferController extends BaseController {
   ): Promise<void> {
     const {offerId} = req.params;
     const {userId, status} = req.body;
-
-    const offerExists = await this.offerService.exists(offerId);
-    if (!offerExists) {
-      throw new HttpError(
-        StatusCodes.NOT_FOUND,
-        `Предложение с id ${offerId} не найдено.`,
-        'OfferController'
-      );
-    }
 
     if (status === 1) { //TODO подстроить под фронт в будущем
       await this.userService.addFavorite(userId, offerId);

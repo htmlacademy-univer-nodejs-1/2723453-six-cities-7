@@ -2,7 +2,7 @@
 import {Request, Response} from 'express';
 import {StatusCodes} from 'http-status-codes';
 import {
-  BaseController,
+  BaseController, DocumentExistsMiddleware,
   HttpError,
   HttpMethod,
   ValidateDtoMiddleware,
@@ -37,7 +37,10 @@ export class CommentController extends BaseController {
       path: '/:offerId',
       method: HttpMethod.Get,
       handler: this.index,
-      middlewares: [new ValidateObjectIdMiddleware('offerId')],
+      middlewares: [
+        new ValidateObjectIdMiddleware('offerId'),
+        new DocumentExistsMiddleware(this.offerService, 'Offer', 'offerId'),
+      ],
     });
   }
 
@@ -45,7 +48,7 @@ export class CommentController extends BaseController {
     {body}: CreateCommentRequest,
     res: Response
   ): Promise<void> {
-    if (!await this.offerService.exists(body.offerId)) {
+    if (!await this.offerService.exists(body.offerId)) { //здесь через тело, не можем убрать пока
       throw new HttpError(
         StatusCodes.NOT_FOUND,
         `Предложение с id ${body.offerId} не найдено.`,
@@ -61,17 +64,7 @@ export class CommentController extends BaseController {
     {params}: Request<{ offerId: string }>,
     res: Response
   ): Promise<void> {
-    const {offerId} = params;
-
-    if (!await this.offerService.exists(offerId)) {
-      throw new HttpError(
-        StatusCodes.NOT_FOUND,
-        `Предложение с id ${offerId} не найдено.`,
-        'CommentController'
-      );
-    }
-
-    const comments = await this.commentService.findByOfferId(offerId);
+    const comments = await this.commentService.findByOfferId(params.offerId);
     this.ok(res, fillDTO(CommentRdo, comments));
   }
 }

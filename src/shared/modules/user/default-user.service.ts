@@ -48,7 +48,6 @@ export class DefaultUserService implements UserServiceInterface {
     return this.userModel.findByIdAndUpdate(userId, dto, { returnDocument: 'after' }).exec();
   }
 
-  //TODO разобраться после разъяснений
   public async findFavorites(userId: string): Promise<OfferDocument[]> {
     const user = await this.userModel.findById(userId).populate<{ favoriteOffers: OfferDocument[] }>('favoriteOffers').exec();
     return user ? user.favoriteOffers : [];
@@ -64,5 +63,9 @@ export class DefaultUserService implements UserServiceInterface {
     await this.userModel.findByIdAndUpdate(userId, {
       $pull: { favoriteOffers: offerId }
     }).exec();
+  }
+
+  public async exists(documentId: string): Promise<boolean> {
+    return (await this.userModel.exists({ _id: documentId })) !== null;
   }
 }

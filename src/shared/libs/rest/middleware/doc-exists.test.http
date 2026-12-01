@@ -1,0 +1,30 @@
+﻿@baseUrl = http://localhost:4000
+# Валидный по формату 24-символьный ObjectId, которого нет в базе:
+@nonExistentId = 654f1a2b3c4d5e6f7a8b9999
+
+### ТЕСТ DocumentExistsMiddleware на предложении (GET /offers/:offerId)
+GET {{baseUrl}}/offers/{{nonExistentId}} HTTP/1.1
+
+### ТЕСТ ОЧЕРЕДИ MIDDLEWARES: Невалидный DTO + Несуществующий ID (PATCH /offers/:offerId)
+PATCH {{baseUrl}}/offers/{{nonExistentId}} HTTP/1.1
+Content-Type: application/json
+
+{
+  "title": "Коротко"
+}
+
+### ТЕСТ ОЧЕРЕДИ MIDDLEWARES: Валидный DTO + Несуществующий ID (PATCH /offers/:offerId)
+PATCH {{baseUrl}}/offers/{{nonExistentId}} HTTP/1.1
+Content-Type: application/json
+
+{
+  "title": "Валидный длинный заголовок для проверки"
+}
+
+### ТЕСТ УНИВЕРСАЛЬНОСТИ: DocumentExistsMiddleware с UserService (POST /users/:userId/avatar)
+POST {{baseUrl}}/users/{{nonExistentId}}/avatar HTTP/1.1
+Content-Type: application/json
+
+{
+  "avatarPath": "img/avatar.png"
+}
