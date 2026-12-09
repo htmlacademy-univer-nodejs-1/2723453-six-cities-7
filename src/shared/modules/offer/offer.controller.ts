@@ -1,23 +1,28 @@
-﻿import {inject, injectable} from 'inversify';
-import {Request, Response} from 'express';
+﻿import { inject, injectable } from 'inversify';
+import { Request, Response } from 'express';
+import { StatusCodes } from 'http-status-codes';
 import {
   BaseController,
   DocumentExistsMiddleware,
+  HttpError,
   HttpMethod,
+  PrivateRouteMiddleware,
   RequestBody,
-  RequestParams, ValidateDtoMiddleware,
-  ValidateObjectIdMiddleware
+  ValidateDtoMiddleware,
+  ValidateObjectIdMiddleware,
 } from '../../libs/rest/index.js';
-import {Logger} from '../../libs/logger/index.js';
-import {CityName, Component} from '../../types/index.js';
-import {fillDTO} from '../../helpers/index.js';
-import {OfferServiceInterface} from './offer-service.interface.js';
-import {UserServiceInterface} from '../user/index.js';
-import {OfferRdo} from './rdo/offer.rdo.js';
-import {OfferDetailsRdo} from './rdo/offer-details.rdo.js';
-import {CreateOfferRequest} from './create-offer-request.type.js';
-import {UpdateOfferRequest} from './update-offer-request.type.js';
-import {CreateOfferDto, UpdateOfferDto} from './index.js';
+import { Logger } from '../../libs/logger/index.js';
+import { CityName, Component } from '../../types/index.js';
+import { fillDTO } from '../../helpers/index.js';
+import { OfferServiceInterface } from './offer-service.interface.js';
+import { UserServiceInterface } from '../user/index.js';
+import { OfferRdo } from './rdo/offer.rdo.js';
+import { OfferDetailsRdo } from './rdo/offer-details.rdo.js';
+import { CreateOfferRequest } from './create-offer-request.type.js';
+import { UpdateOfferRequest } from './update-offer-request.type.js';
+import { CreateOfferDto } from './dto/create-offer.dto.js';
+import { UpdateOfferDto } from './dto/update-offer.dto.js';
+import {OfferDocument} from './offer.model.js';
 
 @injectable()
 export class OfferController extends BaseController {
@@ -29,14 +34,22 @@ export class OfferController extends BaseController {
     super(logger);
     this.logger.info('Register routes for OfferController...');
 
-    this.addRoute({path: '/premium/:city', method: HttpMethod.Get, handler: this.getPremium});
-    this.addRoute({path: '/favorites', method: HttpMethod.Get, handler: this.getFavorites});
-    this.addRoute({path: '/', method: HttpMethod.Get, handler: this.index});
+    this.addRoute({ path: '/premium/:city', method: HttpMethod.Get, handler: this.getPremium });
+    this.addRoute({
+      path: '/favorites',
+      method: HttpMethod.Get,
+      handler: this.getFavorites,
+      middlewares: [new PrivateRouteMiddleware()],
+    });
+    this.addRoute({ path: '/', method: HttpMethod.Get, handler: this.index });
     this.addRoute({
       path: '/',
       method: HttpMethod.Post,
       handler: this.create,
-      middlewares: [new ValidateDtoMiddleware(CreateOfferDto)]
+      middlewares: [
+        new PrivateRouteMiddleware(),
+        new ValidateDtoMiddleware(CreateOfferDto),
+      ],
     });
     this.addRoute({
       path: '/:offerId',
@@ -52,6 +65,7 @@ export class OfferController extends BaseController {
       method: HttpMethod.Patch,
       handler: this.update,
       middlewares: [
+        new PrivateRouteMiddleware(),
         new ValidateObjectIdMiddleware('offerId'),
         new ValidateDtoMiddleware(UpdateOfferDto),
         new DocumentExistsMiddleware(this.offerService, 'Offer', 'offerId'),
@@ -62,6 +76,7 @@ export class OfferController extends BaseController {
       method: HttpMethod.Delete,
       handler: this.delete,
       middlewares: [
+        new PrivateRouteMiddleware(),
         new ValidateObjectIdMiddleware('offerId'),
         new DocumentExistsMiddleware(this.offerService, 'Offer', 'offerId'),
       ],
@@ -71,80 +86,119 @@ export class OfferController extends BaseController {
       method: HttpMethod.Post,
       handler: this.toggleFavorite,
       middlewares: [
+        new PrivateRouteMiddleware(),
         new ValidateObjectIdMiddleware('offerId'),
         new DocumentExistsMiddleware(this.offerService, 'Offer', 'offerId'),
       ],
     });
   }
 
-  public async index(req: Request, res: Response): Promise<void> {
-    const limit = req.query.limit ? Number(req.query.limit) : undefined;
+  public async index({ query, tokenPayload }: Request, res: Response): Promise<void> {
+    const limit = query.limit ? Number(query.limit) : undefined;
     const offers = await this.offerService.find(limit);
+    await this.setFavoritesFlag(offers, tokenPayload?.id);
     this.ok(res, fillDTO(OfferRdo, offers));
   }
 
   public async create(
-    {body}: CreateOfferRequest,
+    { body, tokenPayload }: CreateOfferRequest,
     res: Response,
   ): Promise<void> {
-    const result = await this.offerService.create(body);
+    if (!tokenPayload) {
+      throw new HttpError(StatusCodes.UNAUTHORIZED, 'Unauthorized', 'OfferController');
+    }
+
+    const result = await this.offerService.create(body, tokenPayload.id);
     this.created(res, fillDTO(OfferDetailsRdo, result));
   }
 
-  public async show(
-    {params}: Request<{ offerId: string }>,
-    res: Response,
-  ): Promise<void> {
+  public async show({ params, tokenPayload }: Request<{offerId: string}>, res: Response): Promise<void> {
     const offer = await this.offerService.findById(params.offerId);
+    if (offer) {
+      await this.setFavoritesFlag([offer], tokenPayload?.id); // <-- 1 строчка!
+    }
     this.ok(res, fillDTO(OfferDetailsRdo, offer));
   }
 
   public async update(
-    {body, params}: UpdateOfferRequest,
+    { body, params, tokenPayload }: UpdateOfferRequest,
     res: Response,
   ): Promise<void> {
+    if (!tokenPayload || !(await this.offerService.isAuthor(params.offerId, tokenPayload.id))) {
+      throw new HttpError(
+        StatusCodes.FORBIDDEN,
+        'Редактировать предложение может только его автор.',
+        'OfferController'
+      );
+    }
+
     const updatedOffer = await this.offerService.updateById(params.offerId, body);
     this.ok(res, fillDTO(OfferDetailsRdo, updatedOffer));
   }
 
   public async delete(
-    {params}: Request<{ offerId: string }>,
+    { params, tokenPayload }: Request<{offerId: string}>,
     res: Response,
   ): Promise<void> {
+    if (!tokenPayload || !(await this.offerService.isAuthor(params.offerId, tokenPayload.id))) {
+      throw new HttpError(
+        StatusCodes.FORBIDDEN,
+        'Удалять предложение может только его автор.',
+        'OfferController'
+      );
+    }
+
     await this.offerService.deleteById(params.offerId);
     this.noContent(res);
   }
 
-  public async getPremium(
-    {params}: Request<{ city: CityName }>,
-    res: Response,
-  ): Promise<void> {
+  public async getPremium({ params, tokenPayload }: Request<{city: CityName}>, res: Response): Promise<void> {
     const offers = await this.offerService.findPremiumByCity(params.city);
+    await this.setFavoritesFlag(offers, tokenPayload?.id); // <-- 1 строчка!
     this.ok(res, fillDTO(OfferRdo, offers));
   }
 
-  public async getFavorites(
-    {body}: Request<RequestParams, RequestBody, { userId: string }>,
-    res: Response,
-  ): Promise<void> {
-    const offers = await this.userService.findFavorites(body.userId);
+  public async getFavorites({ tokenPayload }: Request, res: Response): Promise<void> {
+    if (!tokenPayload) {
+      throw new HttpError(StatusCodes.UNAUTHORIZED, 'Unauthorized', 'OfferController');
+    }
+
+    const offers = await this.userService.findFavorites(tokenPayload.id);
+    offers.forEach((offer) => {
+      offer.isFavorite = true;
+    });
     this.ok(res, fillDTO(OfferRdo, offers));
   }
 
   public async toggleFavorite(
-    req: Request<{ offerId: string }, RequestBody, { userId: string; status: number }>,
+    { params, body, tokenPayload }: Request<{offerId: string}, RequestBody, { status: number }>,
     res: Response,
   ): Promise<void> {
-    const {offerId} = req.params;
-    const {userId, status} = req.body;
+    if (!tokenPayload) {
+      throw new HttpError(StatusCodes.UNAUTHORIZED, 'Unauthorized', 'OfferController');
+    }
 
-    if (status === 1) { //TODO подстроить под фронт в будущем
-      await this.userService.addFavorite(userId, offerId);
+    const { offerId } = params;
+
+    if (body.status === 1) {
+      await this.userService.addFavorite(tokenPayload.id, offerId);
     } else {
-      await this.userService.removeFavorite(userId, offerId);
+      await this.userService.removeFavorite(tokenPayload.id, offerId);
     }
 
     const offer = await this.offerService.findById(offerId);
+    if (offer) {
+      await this.setFavoritesFlag([offer], tokenPayload.id);
+    }
     this.ok(res, fillDTO(OfferDetailsRdo, offer));
+  }
+
+  private async setFavoritesFlag(offers: OfferDocument[], userId?: string): Promise<void> {
+    const user = userId ? await this.userService.findById(userId) : null;
+    const favoriteIds = new Set(user?.favoriteOffers.map((id) => id.toString()) ?? []);
+
+    offers.forEach((offer) => {
+      offer.isFavorite = favoriteIds.has(offer._id.toString());
+    });
   }
 }

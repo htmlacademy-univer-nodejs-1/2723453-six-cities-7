@@ -12,7 +12,4 @@ export class CreateCommentDto {
 
   @IsMongoId({ message: 'Поле offerId должно быть валидным MongoDB ObjectId' })
   public offerId!: string;
-
-  @IsMongoId({ message: 'Поле userId должно быть валидным MongoDB ObjectId' })
-  public userId!: string;
 }

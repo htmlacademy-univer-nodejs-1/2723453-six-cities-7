@@ -9,7 +9,6 @@
   IsInt,
   IsLatitude,
   IsLongitude,
-  IsMongoId,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -92,7 +91,4 @@ export class CreateOfferDto {
   @ValidateNested()
   @Type(() => CoordinatesDto)
   public location!: CoordinatesDto;
-
-  @IsMongoId({ message: 'Поле userId должно быть валидным MongoDB ObjectId' })
-  public userId!: string;
 }

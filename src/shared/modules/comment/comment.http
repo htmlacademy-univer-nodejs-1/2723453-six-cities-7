@@ -1,34 +1,46 @@
 ﻿@baseUrl = http://localhost:4000
-@userId = 6ae77751ad8c8cfaf311fc59
-@offerId = 6ad8e779195e982b1658a82d
+@token = eyJhbGciOiJIUzI1NiJ9.eyJlbWFpbCI6Iml2YW4ucGV0cm92QGV4YW1wbGUuY29tIiwibmFtZSI6ItCY0LLQsNC9INCf0LXRgtGA0L7QsiIsImlkIjoiNmFmNWQ4NmE0NzFiZWVhMWI4MjdjYzg3IiwiaWF0IjoxNzk2ODMwODkzLCJleHAiOjE3OTY4MzE0OTN9.wi8hNhDrn3uQN64BBSDf8ZkhW4az7pgcQh643_d6yjE
+@offerId = 6b19787152f37ca06f4756c0
 
-# Добавление нового комментария к предложению
+# Добавление нового комментария (автор берется из токена, userId не передается!)
 POST {{baseUrl}}/comments HTTP/1.1
 Content-Type: application/json
+Authorization: Bearer {{token}}
 
 {
   "text": "Отличная квартира! Очень чисто, уютно и прекрасный вид из окна.",
   "rating": 5,
-  "offerId": "{{offerId}}",
-  "userId": "{{userId}}"
+  "offerId": "{{offerId}}"
 }
 
 ###
 
-# Получение списка комментариев для предложения
-GET {{baseUrl}}/comments/{{offerId}} HTTP/1.1
-
-###
-
-# Попытка добавить комментарий к несуществующему предложению (вернет 404 Not Found)
+# Попытка добавить комментарий БЕЗ токена (401 Unauthorized)
 POST {{baseUrl}}/comments HTTP/1.1
 Content-Type: application/json
 
 {
+  "text": "Анонимный отзыв",
+  "rating": 5,
+  "offerId": "{{offerId}}"
+}
+
+###
+
+# Получение списка комментариев для предложения (публичный маршрут)
+GET {{baseUrl}}/comments/{{offerId}} HTTP/1.1
+
+###
+
+# Попытка добавить комментарий к несуществующему предложению (404 Not Found)
+POST {{baseUrl}}/comments HTTP/1.1
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
   "text": "Тестовый комментарий в никуда",
   "rating": 4,
-  "offerId": "654f1a2b3c4d5e6f7a8b9999",
-  "userId": "{{userId}}"
+  "offerId": "654f1a2b3c4d5e6f7a8b9999"
 }
 
 ###

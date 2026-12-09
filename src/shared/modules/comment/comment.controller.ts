@@ -4,7 +4,7 @@ import {StatusCodes} from 'http-status-codes';
 import {
   BaseController, DocumentExistsMiddleware,
   HttpError,
-  HttpMethod,
+  HttpMethod, PrivateRouteMiddleware,
   ValidateDtoMiddleware,
   ValidateObjectIdMiddleware
 } from '../../libs/rest/index.js';
@@ -31,7 +31,10 @@ export class CommentController extends BaseController {
       path: '/',
       method: HttpMethod.Post,
       handler: this.create,
-      middlewares: [new ValidateDtoMiddleware(CreateCommentDto)],
+      middlewares: [
+        new PrivateRouteMiddleware(),
+        new ValidateDtoMiddleware(CreateCommentDto),
+      ],
     });
     this.addRoute({
       path: '/:offerId',
@@ -45,10 +48,14 @@ export class CommentController extends BaseController {
   }
 
   public async create(
-    {body}: CreateCommentRequest,
+    { body, tokenPayload }: CreateCommentRequest,
     res: Response
   ): Promise<void> {
-    if (!await this.offerService.exists(body.offerId)) { //здесь через тело, не можем убрать пока
+    if (!tokenPayload) {
+      throw new HttpError(StatusCodes.UNAUTHORIZED, 'Unauthorized', 'CommentController');
+    }
+
+    if (!await this.offerService.exists(body.offerId)) {
       throw new HttpError(
         StatusCodes.NOT_FOUND,
         `Предложение с id ${body.offerId} не найдено.`,
@@ -56,7 +63,7 @@ export class CommentController extends BaseController {
       );
     }
 
-    const comment = await this.commentService.create(body);
+    const comment = await this.commentService.create(body, tokenPayload.id);
     this.created(res, fillDTO(CommentRdo, comment));
   }
 

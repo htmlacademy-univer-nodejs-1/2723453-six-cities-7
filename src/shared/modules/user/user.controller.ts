@@ -2,11 +2,10 @@
 import {Request, Response} from 'express';
 import {StatusCodes} from 'http-status-codes';
 import {
-  BaseController, DocumentExistsMiddleware,
+  BaseController,
   HttpError,
-  HttpMethod, UploadFileMiddleware,
+  HttpMethod, PrivateRouteMiddleware, UploadFileMiddleware,
   ValidateDtoMiddleware,
-  ValidateObjectIdMiddleware
 } from '../../libs/rest/index.js';
 import {Logger} from '../../libs/logger/index.js';
 import {Config, RestSchema} from '../../libs/config/index.js';
@@ -17,6 +16,8 @@ import {UserRdo} from './rdo/user.rdo.js';
 import {CreateUserRequest} from './create-user-request.type.js';
 import {LoginUserRequest} from './login-user-request.type.js';
 import {CreateUserDto, LoginUserDto} from './index.js';
+import { AuthService } from '../auth/index.js';
+import {LoggedUserRdo} from './rdo/logged-user.rdo.js';
 
 @injectable()
 export class UserController extends BaseController {
@@ -24,6 +25,7 @@ export class UserController extends BaseController {
     @inject(Component.Logger) protected readonly logger: Logger,
     @inject(Component.UserService) private readonly userService: UserServiceInterface,
     @inject(Component.Config) private readonly configService: Config<RestSchema>,
+    @inject(Component.AuthService) private readonly authService: AuthService,
   ) {
     super(logger);
     this.logger.info('Register routes for UserController...');
@@ -40,14 +42,18 @@ export class UserController extends BaseController {
       handler: this.login,
       middlewares: [new ValidateDtoMiddleware(LoginUserDto)],
     });
-    this.addRoute({path: '/login', method: HttpMethod.Get, handler: this.checkAuth});
     this.addRoute({
-      path: '/:userId/avatar',
+      path: '/login',
+      method: HttpMethod.Get,
+      handler: this.checkAuth,
+      middlewares: [new PrivateRouteMiddleware()],
+    });
+    this.addRoute({
+      path: '/avatar',
       method: HttpMethod.Post,
       handler: this.uploadAvatar,
       middlewares: [
-        new ValidateObjectIdMiddleware('userId'),
-        new DocumentExistsMiddleware(this.userService, 'User', 'userId'),
+        new PrivateRouteMiddleware(),
         new UploadFileMiddleware(this.configService.get('UPLOAD_DIRECTORY'), 'avatar'), //здесь последней лучше
       ],
     });
@@ -73,51 +79,62 @@ export class UserController extends BaseController {
 
   public async login(
     {body}: LoginUserRequest,
-    _res: Response,
+    res: Response,
   ): Promise<void> {
-    const existsUser = await this.userService.findByEmail(body.email);
+    const user = await this.authService.verify(body);
+    const token = await this.authService.authenticate(user);
+    const responseData = fillDTO(LoggedUserRdo, {
+      id: user._id.toString(),
+      email: user.email,
+      name: user.name,
+      avatarPath: user.avatarPath,
+      userType: user.userType,
+      token,
+    });
 
-    if (!existsUser) {
+    this.ok(res, responseData);
+  }
+
+  public async checkAuth({ tokenPayload }: Request, res: Response): Promise<void> {
+    if (!tokenPayload) {
       throw new HttpError(
         StatusCodes.UNAUTHORIZED,
-        `Пользователь с email ${body.email} не найден.`,
+        'Unauthorized',
         'UserController'
       );
     }
 
-    throw new HttpError(
-      StatusCodes.NOT_IMPLEMENTED,
-      'Not implemented yet',
-      'UserController'
-    );
-  }
+    const foundedUser = await this.userService.findByEmail(tokenPayload?.email);
 
-  public async checkAuth(_req: Request, _res: Response): Promise<void> {
-    throw new HttpError(
-      StatusCodes.NOT_IMPLEMENTED,
-      'Not implemented yet',
-      'UserController'
-    );
+    if (!foundedUser) {
+      throw new HttpError(
+        StatusCodes.UNAUTHORIZED,
+        'Unauthorized',
+        'UserController'
+      );
+    }
+
+    this.ok(res, fillDTO(LoggedUserRdo, foundedUser));
   }
 
   public async uploadAvatar(
-    req: Request<{ userId: string }>,
+    { tokenPayload, file }: Request,
     res: Response,
   ): Promise<void> {
-    if (!req.file) {
-      throw new HttpError(
-        StatusCodes.BAD_REQUEST,
-        'Avatar file is required',
-        'UserController'
-      );
+    if (!tokenPayload) {
+      throw new HttpError(StatusCodes.UNAUTHORIZED, 'Unauthorized', 'UserController');
     }
 
-    await this.userService.updateById(req.params.userId, {
-      avatarPath: req.file.filename, //пока так, да и останется, думаю
+    if (!file) {
+      throw new HttpError(StatusCodes.BAD_REQUEST, 'Avatar file is required', 'UserController');
+    }
+
+    await this.userService.updateById(tokenPayload.id, {
+      avatarPath: file.filename,
     });
 
     this.created(res, {
-      filepath: req.file.path,
+      filepath: file.path,
     });
   }
 }
