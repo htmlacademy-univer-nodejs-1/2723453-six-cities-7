@@ -22,6 +22,7 @@ import { CreateOfferRequest } from './create-offer-request.type.js';
 import { UpdateOfferRequest } from './update-offer-request.type.js';
 import { CreateOfferDto } from './dto/create-offer.dto.js';
 import { UpdateOfferDto } from './dto/update-offer.dto.js';
+import {OfferDocument} from './offer.model.js';
 
 @injectable()
 export class OfferController extends BaseController {
@@ -92,9 +93,10 @@ export class OfferController extends BaseController {
     });
   }
 
-  public async index(req: Request, res: Response): Promise<void> {
-    const limit = req.query.limit ? Number(req.query.limit) : undefined;
+  public async index({ query, tokenPayload }: Request, res: Response): Promise<void> {
+    const limit = query.limit ? Number(query.limit) : undefined;
     const offers = await this.offerService.find(limit);
+    await this.setFavoritesFlag(offers, tokenPayload?.id);
     this.ok(res, fillDTO(OfferRdo, offers));
   }
 
@@ -110,11 +112,11 @@ export class OfferController extends BaseController {
     this.created(res, fillDTO(OfferDetailsRdo, result));
   }
 
-  public async show(
-    { params }: Request<{offerId: string}>,
-    res: Response,
-  ): Promise<void> {
+  public async show({ params, tokenPayload }: Request<{offerId: string}>, res: Response): Promise<void> {
     const offer = await this.offerService.findById(params.offerId);
+    if (offer) {
+      await this.setFavoritesFlag([offer], tokenPayload?.id); // <-- 1 строчка!
+    }
     this.ok(res, fillDTO(OfferDetailsRdo, offer));
   }
 
@@ -150,23 +152,21 @@ export class OfferController extends BaseController {
     this.noContent(res);
   }
 
-  public async getPremium(
-    { params }: Request<{city: CityName}>,
-    res: Response,
-  ): Promise<void> {
+  public async getPremium({ params, tokenPayload }: Request<{city: CityName}>, res: Response): Promise<void> {
     const offers = await this.offerService.findPremiumByCity(params.city);
+    await this.setFavoritesFlag(offers, tokenPayload?.id); // <-- 1 строчка!
     this.ok(res, fillDTO(OfferRdo, offers));
   }
 
-  public async getFavorites(
-    { tokenPayload }: Request,
-    res: Response,
-  ): Promise<void> {
+  public async getFavorites({ tokenPayload }: Request, res: Response): Promise<void> {
     if (!tokenPayload) {
       throw new HttpError(StatusCodes.UNAUTHORIZED, 'Unauthorized', 'OfferController');
     }
 
     const offers = await this.userService.findFavorites(tokenPayload.id);
+    offers.forEach((offer) => {
+      offer.isFavorite = true;
+    });
     this.ok(res, fillDTO(OfferRdo, offers));
   }
 
@@ -187,6 +187,18 @@ export class OfferController extends BaseController {
     }
 
     const offer = await this.offerService.findById(offerId);
+    if (offer) {
+      await this.setFavoritesFlag([offer], tokenPayload.id);
+    }
     this.ok(res, fillDTO(OfferDetailsRdo, offer));
+  }
+
+  private async setFavoritesFlag(offers: OfferDocument[], userId?: string): Promise<void> {
+    const user = userId ? await this.userService.findById(userId) : null;
+    const favoriteIds = new Set(user?.favoriteOffers.map((id) => id.toString()) ?? []);
+
+    offers.forEach((offer) => {
+      offer.isFavorite = favoriteIds.has(offer._id.toString());
+    });
   }
 }

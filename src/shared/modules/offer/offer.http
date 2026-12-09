@@ -1,7 +1,6 @@
 ﻿@baseUrl = http://localhost:4000
-@token = eyJhbGciOiJIUzI1NiJ9.eyJlbWFpbCI6Iml2YW4ucGV0cm92QGV4YW1wbGUuY29tIiwibmFtZSI6ItCY0LLQsNC9INCf0LXRgtGA0L7QsiIsImlkIjoiNmFmNWQ4NmE0NzFiZWVhMWI4MjdjYzg3IiwiaWF0IjoxNzk2ODMwODkzLCJleHAiOjE3OTY4MzE0OTN9.wi8hNhDrn3uQN64BBSDf8ZkhW4az7pgcQh643_d6yjE
-@offerId = 6b1977c152f37ca06f4756bf
-
+@token = eyJhbGciOiJIUzI1NiJ9.eyJlbWFpbCI6Iml2YW4ucGV0cm92QGV4YW1wbGUuY29tIiwibmFtZSI6ItCY0LLQsNC9INCf0LXRgtGA0L7QsiIsImlkIjoiNmFmNWQ4NmE0NzFiZWVhMWI4MjdjYzg3IiwiaWF0IjoxNzk2ODM2OTU1LCJleHAiOjE3OTY4Mzc1NTV9.BL8BYQO3mP6ro8N7zJcAPj53KN8btLB8g4GoIXL-sVk
+@offerId = 6af5d8d5471beea1b827cc88
 # Получение списка всех предложений (публичный маршрут)
 GET {{baseUrl}}/offers HTTP/1.1
 

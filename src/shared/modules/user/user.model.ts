@@ -1,4 +1,4 @@
-﻿import {Schema, Document, model} from 'mongoose';
+﻿import {Schema, Document, model, Types} from 'mongoose';
 import {User, USER_TYPES} from '../../types/index.js';
 import {createSHA256} from '../../helpers/index.js';
 
@@ -6,6 +6,7 @@ import {createSHA256} from '../../helpers/index.js';
 export interface UserDocument extends User, Document {
   createdAt: Date;
   updatedAt: Date;
+  favoriteOffers: Types.ObjectId[];
 
   setPassword(password: string, salt: string): void;
 
@@ -40,7 +41,7 @@ const userSchema = new Schema({
     required: true,
     enum: USER_TYPES,
   },
-  favoriteOffers: {//TODO Заменить на другое после разъяснений
+  favoriteOffers: {
     type: [Schema.Types.ObjectId],
     ref: 'Offer',
     default: [],
