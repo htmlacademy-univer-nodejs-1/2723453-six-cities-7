@@ -1,5 +1,5 @@
 ﻿@baseUrl = http://localhost:4000
-@userId = 6af5d86a471beea1b827cc87
+@token = eyJhbGciOiJIUzI1NiJ9.eyJlbWFpbCI6Iml2YW4ucGV0cm92QGV4YW1wbGUuY29tIiwibmFtZSI6ItCY0LLQsNC9INCf0LXRgtGA0L7QsiIsImlkIjoiNmFmNWQ4NmE0NzFiZWVhMWI4MjdjYzg3IiwiaWF0IjoxNzk2ODMwODkzLCJleHAiOjE3OTY4MzE0OTN9.wi8hNhDrn3uQN64BBSDf8ZkhW4az7pgcQh643_d6yjE
 
 # Регистрация нового пользователя
 POST {{baseUrl}}/users HTTP/1.1
@@ -15,7 +15,7 @@ Content-Type: application/json
 
 ###
 
-# Попытка повторной регистрации с тем же email (должен вернуть 409 Conflict)
+# Попытка повторной регистрации с тем же email (409 Conflict)
 POST {{baseUrl}}/users HTTP/1.1
 Content-Type: application/json
 
@@ -28,7 +28,7 @@ Content-Type: application/json
 
 ###
 
-# Авторизация пользователя (Вход)
+# Авторизация пользователя — Вход (вернет 200 OK и JWT-токен!)
 POST {{baseUrl}}/users/login HTTP/1.1
 Content-Type: application/json
 
@@ -39,34 +39,31 @@ Content-Type: application/json
 
 ###
 
-# Авторизация с несуществующим email (должен вернуть 401 Unauthorized)
+# Авторизация с неверным паролем (401 Unauthorized)
 POST {{baseUrl}}/users/login HTTP/1.1
 Content-Type: application/json
 
 {
-  "email": "unknown@example.com",
-  "password": "password123"
+  "email": "ivan.petrov@example.com",
+  "password": "wrongpassword"
 }
 
 ###
 
-# Проверка состояния пользователя (Check Auth)
+# Проверка состояния авторизованного пользователя (200 OK)
+GET {{baseUrl}}/users/login HTTP/1.1
+Authorization: Bearer {{token}}
+
+###
+
+# Проверка состояния БЕЗ токена (401 Unauthorized)
 GET {{baseUrl}}/users/login HTTP/1.1
 
 ###
 
-# Обновление аватара пользователя (подставьте реальный ID в userId наверху)
-POST {{baseUrl}}/users/{{userId}}/avatar HTTP/1.1
-Content-Type: application/json
-
-{
-  "avatarPath": "img/new-super-avatar.png"
-}
-
-###
-
-# Загрузка файла аватара пользователя
-POST {{baseUrl}}/users/{{userId}}/avatar HTTP/1.1
+# Загрузка файла аватара пользователя (userId берется из токена!)
+POST {{baseUrl}}/users/avatar HTTP/1.1
+Authorization: Bearer {{token}}
 Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
 
 ------WebKitFormBoundary7MA4YWxkTrZu0gW

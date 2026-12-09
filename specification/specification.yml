@@ -98,7 +98,7 @@ paths:
         "401":
           description: Пользователь не авторизован (токен не передан или невалиден).
 
-  /users/{userId}/avatar:
+  /users//avatar:
     post:
       tags:
         - users
@@ -106,14 +106,6 @@ paths:
       description: Загружает изображение аватара пользователя. Изображение аватара должно быть в формате `png` или `jpg`.
       security:
         - bearerAuth: []
-
-      parameters:
-        - name: userId
-          in: path
-          description: Идентификатор пользователя.
-          required: true
-          schema:
-            type: string
 
       requestBody:
         description: Файл изображения.

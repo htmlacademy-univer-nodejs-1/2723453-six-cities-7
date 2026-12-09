@@ -18,12 +18,12 @@ export class DefaultCommentService implements CommentServiceInterface {
   ) {
   }
 
-  public async create(dto: CreateCommentDto): Promise<CommentDocument> {
+  public async create(dto: CreateCommentDto, userId: string): Promise<CommentDocument> {
     const comment = await this.commentModel.create({
       text: dto.text,
       rating: dto.rating,
       offerId: dto.offerId,
-      author: dto.userId,
+      author: userId,
     });
 
     await this.offerService.updateRating(dto.offerId);

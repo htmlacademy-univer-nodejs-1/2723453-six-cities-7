@@ -67,10 +67,10 @@ export class DefaultOfferService implements OfferServiceInterface {
   }
 
 
-  public async create(dto: CreateOfferDto): Promise<OfferDocument> {
+  public async create(dto: CreateOfferDto, userId: string): Promise<OfferDocument> {
     const newOffer = await this.offerModel.create({
       ...dto,
-      host: dto.userId,
+      host: userId,
     });
     this.logger.info(`Создано новое предложение: ${dto.title}`);
     const offer = await this.findById(newOffer.id);
@@ -154,5 +154,10 @@ export class DefaultOfferService implements OfferServiceInterface {
 
   public async exists(documentId: string): Promise<boolean> {
     return (await this.offerModel.exists({ _id: documentId })) !== null;
+  }
+
+  public async isAuthor(offerId: string, userId: string): Promise<boolean> {
+    const offer = await this.offerModel.findById(offerId).exec();
+    return offer?.host.toString() === userId;
   }
 }

@@ -2,7 +2,7 @@
 import { CommentDocument } from './comment.model.js';
 
 export interface CommentServiceInterface {
-  create(dto: CreateCommentDto): Promise<CommentDocument>;
+  create(dto: CreateCommentDto, userId: string): Promise<CommentDocument>;
   findByOfferId(offerId: string): Promise<CommentDocument[]>;
   deleteByOfferId(offerId: string): Promise<number>; //не факт, что пригодится, но пусть будет
 }

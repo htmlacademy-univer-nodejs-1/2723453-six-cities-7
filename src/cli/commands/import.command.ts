@@ -58,8 +58,7 @@ export class ImportCommand implements Command {
       price: offer.price,
       amenities: offer.amenities,
       location: offer.location,
-      userId: user._id.toString(),
-    });
+    }, user._id.toString());
   }
 
   public getName(): string {
