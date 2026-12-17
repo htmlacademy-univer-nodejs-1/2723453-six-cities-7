@@ -18,4 +18,6 @@
   CommentController: Symbol.for('CommentController'),
 
   AuthService: Symbol.for('AuthService'),
+
+  PathTransformer: Symbol.for('PathTransformer'),
 } as const;

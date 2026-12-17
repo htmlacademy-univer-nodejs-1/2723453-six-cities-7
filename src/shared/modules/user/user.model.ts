@@ -29,7 +29,7 @@ const userSchema = new Schema({
   avatarPath: {
     type: String,
     required: false,
-    default: '',
+    default: 'default-avatar.jpg',
   },
   password: {
     type: String,

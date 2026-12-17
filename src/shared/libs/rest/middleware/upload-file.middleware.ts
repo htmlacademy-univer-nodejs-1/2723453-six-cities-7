@@ -2,7 +2,11 @@
 import multer, { diskStorage } from 'multer';
 import { extension } from 'mime-types';
 import { nanoid } from 'nanoid';
+import { StatusCodes } from 'http-status-codes';
 import { Middleware } from './middleware.interface.js';
+import { HttpError } from '../errors/http-error.js';
+
+const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png'];
 
 export class UploadFileMiddleware implements Middleware {
   constructor(
@@ -16,12 +20,24 @@ export class UploadFileMiddleware implements Middleware {
       filename: (_req, file, callback) => {
         const fileExtension = extension(file.mimetype);
         const filename = nanoid();
-        callback(null, `${filename}.${fileExtension}`);
+        return callback(null, `${filename}.${fileExtension}`);
       }
     });
 
-    const uploadSingleFileMiddleware = multer({ storage })
-      .single(this.fieldName);
+    const uploadSingleFileMiddleware = multer({
+      storage,
+      fileFilter: (_req, file, callback) => {
+        if (ALLOWED_MIME_TYPES.includes(file.mimetype)) {
+          return callback(null, true);
+        }
+
+        return callback(new HttpError(
+          StatusCodes.BAD_REQUEST,
+          'Допускаются только изображения в формате .jpg или .png',
+          'UploadFileMiddleware'
+        ));
+      }
+    }).single(this.fieldName);
 
     uploadSingleFileMiddleware(req, res, next);
   }

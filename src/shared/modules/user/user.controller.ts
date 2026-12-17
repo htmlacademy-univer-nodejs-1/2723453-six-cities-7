@@ -4,7 +4,7 @@ import {StatusCodes} from 'http-status-codes';
 import {
   BaseController,
   HttpError,
-  HttpMethod, PrivateRouteMiddleware, UploadFileMiddleware,
+  HttpMethod, PathTransformer, PrivateRouteMiddleware, UploadFileMiddleware,
   ValidateDtoMiddleware,
 } from '../../libs/rest/index.js';
 import {Logger} from '../../libs/logger/index.js';
@@ -23,11 +23,12 @@ import {LoggedUserRdo} from './rdo/logged-user.rdo.js';
 export class UserController extends BaseController {
   constructor(
     @inject(Component.Logger) protected readonly logger: Logger,
+    @inject(Component.PathTransformer) pathTransformer: PathTransformer,
     @inject(Component.UserService) private readonly userService: UserServiceInterface,
     @inject(Component.Config) private readonly configService: Config<RestSchema>,
     @inject(Component.AuthService) private readonly authService: AuthService,
   ) {
-    super(logger);
+    super(logger, pathTransformer);
     this.logger.info('Register routes for UserController...');
 
     this.addRoute({
@@ -60,9 +61,17 @@ export class UserController extends BaseController {
   }
 
   public async create(
-    {body}: CreateUserRequest,
+    {body, tokenPayload}: CreateUserRequest,
     res: Response,
   ): Promise<void> {
+    if (tokenPayload) {
+      throw new HttpError(
+        StatusCodes.FORBIDDEN,
+        'Авторизованные пользователи не могут регистрироваться повторно.',
+        'UserController'
+      );
+    }
+
     const existsUser = await this.userService.findByEmail(body.email);
 
     if (existsUser) {
@@ -134,7 +143,7 @@ export class UserController extends BaseController {
     });
 
     this.created(res, {
-      filepath: file.path,
+      avatarPath: file.filename,
     });
   }
 }

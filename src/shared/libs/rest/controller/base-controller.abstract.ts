@@ -4,6 +4,7 @@ import { Response, Router } from 'express';
 import { Controller } from './controller.interface.js';
 import { Logger } from '../../logger/index.js';
 import { Route } from '../types/route.interface.js';
+import { PathTransformer } from '../transform/path-transformer.js';
 
 const DEFAULT_CONTENT_TYPE = 'application/json';
 
@@ -12,7 +13,8 @@ export abstract class BaseController implements Controller {
   private readonly _router: Router;
 
   constructor(
-    protected readonly logger: Logger
+    protected readonly logger: Logger,
+    private readonly pathTransformer: PathTransformer,
   ) {
     this._router = Router();
   }
@@ -33,10 +35,11 @@ export abstract class BaseController implements Controller {
   }
 
   public send<T>(res: Response, statusCode: number, data?: T): void {
+    const modifiedData = data !== undefined ? this.pathTransformer.execute(data) : data;
     res
       .type(DEFAULT_CONTENT_TYPE)
       .status(statusCode)
-      .json(data);
+      .json(modifiedData);
   }
 
   public created<T>(res: Response, data: T): void {

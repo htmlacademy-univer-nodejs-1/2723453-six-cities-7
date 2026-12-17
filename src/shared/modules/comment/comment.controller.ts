@@ -4,7 +4,7 @@ import {StatusCodes} from 'http-status-codes';
 import {
   BaseController, DocumentExistsMiddleware,
   HttpError,
-  HttpMethod, PrivateRouteMiddleware,
+  HttpMethod, PathTransformer, PrivateRouteMiddleware,
   ValidateDtoMiddleware,
   ValidateObjectIdMiddleware
 } from '../../libs/rest/index.js';
@@ -21,10 +21,11 @@ import {CreateCommentDto} from './index.js';
 export class CommentController extends BaseController {
   constructor(
     @inject(Component.Logger) protected readonly logger: Logger,
+    @inject(Component.PathTransformer) pathTransformer: PathTransformer,
     @inject(Component.CommentService) private readonly commentService: CommentServiceInterface,
     @inject(Component.OfferService) private readonly offerService: OfferServiceInterface,
   ) {
-    super(logger);
+    super(logger, pathTransformer);
 
     this.logger.info('Register routes for CommentController...');
     this.addRoute({

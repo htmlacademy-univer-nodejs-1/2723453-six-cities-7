@@ -35,7 +35,7 @@ export class DefaultCommentService implements CommentServiceInterface {
   public async findByOfferId(offerId: string): Promise<CommentDocument[]> {
     return this.commentModel
       .find({offerId})
-      .sort({createdAt: -1})
+      .sort({postDate: -1})
       .limit(DEFAULT_COMMENT_LIMIT)
       .populate('author')
       .exec();

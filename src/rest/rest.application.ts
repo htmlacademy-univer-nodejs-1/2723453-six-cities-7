@@ -5,7 +5,14 @@ import {Component} from '../shared/types/index.js';
 import {DatabaseClient} from '../shared/libs/database-client/index.js';
 import {getMongoURI} from '../shared/helpers/index.js';
 import express, { Express } from 'express';
-import {Controller, ExceptionFilter, ParseTokenMiddleware} from '../shared/libs/rest/index.js';
+import cors from 'cors';
+import {
+  Controller,
+  ExceptionFilter,
+  ParseTokenMiddleware,
+  STATIC_FILES_ROUTE,
+  STATIC_UPLOAD_ROUTE,
+} from '../shared/libs/rest/index.js';
 
 @injectable()
 export class RestApplication {
@@ -37,10 +44,15 @@ export class RestApplication {
   private async _initMiddleware() {
     const authenticateMiddleware = new ParseTokenMiddleware(this.config.get('JWT_SECRET'));
 
+    this.server.use(cors());
     this.server.use(express.json());
     this.server.use(
-      '/upload',
+      STATIC_UPLOAD_ROUTE,
       express.static(this.config.get('UPLOAD_DIRECTORY'))
+    );
+    this.server.use(
+      STATIC_FILES_ROUTE,
+      express.static(this.config.get('STATIC_DIRECTORY_PATH'))
     );
     this.server.use(authenticateMiddleware.execute.bind(authenticateMiddleware));
   }

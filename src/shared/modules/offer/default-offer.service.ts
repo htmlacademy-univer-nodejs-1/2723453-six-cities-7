@@ -50,6 +50,7 @@ export class DefaultOfferService implements OfferServiceInterface {
       {
         $addFields: {
           id: {$toString: '$_id'},
+          'host.id': { $toString: '$host._id' },
           commentsCount: {$size: '$comments'},
           rating: {
             $cond: {
@@ -97,7 +98,7 @@ export class DefaultOfferService implements OfferServiceInterface {
     return this.offerModel
       .aggregate<OfferDocument>([
         ...this.offerPipeline,
-        {$sort: {createdAt: -1}},
+        {$sort: {postDate: -1}},
         {$limit: count},
       ])
       .exec();
@@ -108,7 +109,7 @@ export class DefaultOfferService implements OfferServiceInterface {
       .aggregate<OfferDocument>([
         {$match: {city, isPremium: true}},
         ...this.offerPipeline,
-        {$sort: {createdAt: -1}},
+        {$sort: {postDate: -1}},
         {$limit: PREMIUM_OFFER_COUNT},
       ])
       .exec();
@@ -149,7 +150,7 @@ export class DefaultOfferService implements OfferServiceInterface {
     return this.offerModel.findByIdAndUpdate(offerId, {
       rating,
       commentsCount,
-    }, {new: true}).exec();
+    }, {returnDocument: 'after'}).exec();
   }
 
   public async exists(documentId: string): Promise<boolean> {
