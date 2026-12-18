@@ -2,6 +2,7 @@
 import {OfferGenerator} from './offer-generator.interface.js';
 import {MockServerData} from '../../types/index.js';
 import {generateRandomValue, getRandomItem, getRandomItems} from '../../helpers/index.js';
+import { CITIESCORDS, takeCityName } from '../../types/index.js';
 
 const MIN_PRICE = 100;
 const MAX_PRICE = 100000;
@@ -29,7 +30,13 @@ export class TSVOfferGenerator implements OfferGenerator {
     const previewImage = getRandomItem(this.mockData.previewImages);
     const housingType = getRandomItem(this.mockData.housingTypes);
     const hostEmail = getRandomItem(this.mockData.hostEmails);
-    const coordinates = getRandomItem(this.mockData.coordinates);
+
+    const validCity = takeCityName(city);
+    const baseCoords = validCity ? CITIESCORDS[validCity] : CITIESCORDS.Paris;
+    const lat = (baseCoords.latitude + generateRandomValue(-0.02, 0.02, 5)).toFixed(5);
+    const lng = (baseCoords.longitude + generateRandomValue(-0.02, 0.02, 5)).toFixed(5);
+    const coordinates = `${lat}; ${lng}`;
+
     const photos = getRandomItems(this.mockData.photos, 6).join(', ');
     const amenities = getRandomItems(this.mockData.amenities).join(', ');
 

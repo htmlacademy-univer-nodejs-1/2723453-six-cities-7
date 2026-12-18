@@ -27,23 +27,20 @@
       "Dusseldorf"
     ],
     "previewImages": [
-      "http://example.com/preview-01.jpg",
-      "http://example.com/preview-02.jpg",
-      "http://example.com/preview-03.jpg",
-      "http://example.com/preview-04.jpg",
-      "http://example.com/preview-05.jpg"
+      "apartment-01.jpg",
+      "apartment-02.jpg",
+      "apartment-03.jpg",
+      "room.jpg",
+      "studio-01.jpg",
+      "apartment-small-04.jpg"
     ],
     "photos": [
-      "http://example.com/photo-01.jpg",
-      "http://example.com/photo-02.jpg",
-      "http://example.com/photo-03.jpg",
-      "http://example.com/photo-04.jpg",
-      "http://example.com/photo-05.jpg",
-      "http://example.com/photo-06.jpg",
-      "http://example.com/photo-07.jpg",
-      "http://example.com/photo-08.jpg",
-      "http://example.com/photo-09.jpg",
-      "http://example.com/photo-10.jpg"
+      "apartment-01.jpg",
+      "apartment-02.jpg",
+      "apartment-03.jpg",
+      "room.jpg",
+      "studio-01.jpg",
+      "apartment-small-04.jpg"
     ],
     "housingTypes": [
       "apartment",

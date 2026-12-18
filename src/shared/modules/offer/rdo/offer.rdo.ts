@@ -1,5 +1,5 @@
 ﻿import { Expose } from 'class-transformer';
-import { CityName, HousingType } from '../../../types/index.js';
+import { CityName, HousingType, Coordinates } from '../../../types/index.js';
 
 export class OfferRdo {
   @Expose()
@@ -34,4 +34,7 @@ export class OfferRdo {
 
   @Expose()
   public commentsCount!: number;
+
+  @Expose()
+  public location!: Coordinates;
 }

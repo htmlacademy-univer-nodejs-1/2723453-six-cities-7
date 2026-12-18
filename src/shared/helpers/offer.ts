@@ -47,7 +47,7 @@ export function createOffer(offerData: string): Offer {
     password: '123',
     name: hostEmail.split('@')[0],
     userType: 'regular' as const,
-    avatarPath: ''
+    avatarPath: 'default-avatar.jpg'
   };
 
   const [latitude, longitude] = location.split(';');
