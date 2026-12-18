@@ -66,8 +66,8 @@ export class ImportCommand implements Command {
   }
 
   public async execute(...parameters: string[]): Promise<void> {
-    const [filename, login, password, host, dbname, salt] = parameters;
-    const uri = getMongoURI(login, password, host, DEFAULT_DB_PORT, dbname);
+    const [filename, login, password, host, databaseName, salt] = parameters;
+    const uri = getMongoURI(login, password, host, DEFAULT_DB_PORT, databaseName);
     this.salt = salt;
 
     try {

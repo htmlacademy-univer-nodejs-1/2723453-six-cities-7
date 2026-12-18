@@ -1,13 +1,12 @@
-﻿import {inject, injectable} from 'inversify';
-import {Model} from 'mongoose';
-import {Component} from '../../types/index.js';
-import {Logger} from '../../libs/logger/index.js';
-import {CommentServiceInterface} from './comment-service.interface.js';
-import {CommentDocument} from './comment.model.js';
-import {CreateCommentDto} from './dto/create-comment.dto.js';
-import {OfferServiceInterface} from '../offer/index.js';
-
-const DEFAULT_COMMENT_LIMIT = 50;
+﻿import { inject, injectable } from 'inversify';
+import { Model } from 'mongoose';
+import { Component } from '../../types/index.js';
+import { Logger } from '../../libs/logger/index.js';
+import { CommentServiceInterface } from './comment-service.interface.js';
+import { CommentDocument } from './comment.model.js';
+import { CreateCommentDto } from './dto/create-comment.dto.js';
+import { OfferServiceInterface, SortType } from '../offer/index.js';
+import { DEFAULT_COMMENT_LIMIT } from './comment.constant.js';
 
 @injectable()
 export class DefaultCommentService implements CommentServiceInterface {
@@ -15,8 +14,7 @@ export class DefaultCommentService implements CommentServiceInterface {
     @inject(Component.Logger) private readonly logger: Logger,
     @inject(Component.CommentModel) private readonly commentModel: Model<CommentDocument>,
     @inject(Component.OfferService) private readonly offerService: OfferServiceInterface
-  ) {
-  }
+  ) {}
 
   public async create(dto: CreateCommentDto, userId: string): Promise<CommentDocument> {
     const comment = await this.commentModel.create({
@@ -34,15 +32,10 @@ export class DefaultCommentService implements CommentServiceInterface {
 
   public async findByOfferId(offerId: string): Promise<CommentDocument[]> {
     return this.commentModel
-      .find({offerId})
-      .sort({postDate: -1})
+      .find({ offerId })
+      .sort({ postDate: SortType.Down })
       .limit(DEFAULT_COMMENT_LIMIT)
       .populate('author')
       .exec();
-  }
-
-  public async deleteByOfferId(offerId: string): Promise<number> {
-    const result = await this.commentModel.deleteMany({offerId}).exec();
-    return result.deletedCount;
   }
 }

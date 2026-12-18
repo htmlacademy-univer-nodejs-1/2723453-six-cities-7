@@ -1,9 +1,8 @@
 ﻿import { inject, injectable } from 'inversify';
 import {
   DEFAULT_STATIC_IMAGES,
-  STATIC_FILES_ROUTE,
   STATIC_RESOURCE_FIELDS,
-  STATIC_UPLOAD_ROUTE,
+  StaticRoute,
 } from './path-transformer.constant.js';
 import { Component } from '../../../types/index.js';
 import { Logger } from '../../logger/index.js';
@@ -19,7 +18,7 @@ export class PathTransformer {
     this.logger.info('PathTransformer created!');
   }
 
-  private isObject(value: unknown): value is Record<string, unknown> {
+  private static isObject(value: unknown): value is Record<string, unknown> {
     return (
       typeof value === 'object' &&
       value !== null &&
@@ -28,11 +27,11 @@ export class PathTransformer {
     );
   }
 
-  private hasDefaultImage(value: string): boolean {
+  private static hasDefaultImage(value: string): boolean {
     return DEFAULT_STATIC_IMAGES.includes(value);
   }
 
-  private isStaticProperty(property: string): boolean {
+  private static isStaticProperty(property: string): boolean {
     return STATIC_RESOURCE_FIELDS.includes(property);
   }
 
@@ -43,7 +42,9 @@ export class PathTransformer {
 
     const serverHost = this.config.get('HOST');
     const serverPort = this.config.get('PORT');
-    const rootPath = this.hasDefaultImage(value) ? STATIC_FILES_ROUTE : STATIC_UPLOAD_ROUTE;
+    const rootPath = PathTransformer.hasDefaultImage(value)
+      ? StaticRoute.Files
+      : StaticRoute.Upload;
 
     return `${getFullServerPath(serverHost, serverPort)}${rootPath}/${value}`;
   }
@@ -53,14 +54,14 @@ export class PathTransformer {
       return data.map((item) => this.execute(item));
     }
 
-    if (!this.isObject(data)) {
+    if (!PathTransformer.isObject(data)) {
       return data;
     }
 
     const result: Record<string, unknown> = {};
 
     for (const [key, value] of Object.entries(data)) {
-      if (this.isStaticProperty(key)) {
+      if (PathTransformer.isStaticProperty(key)) {
         if (typeof value === 'string') {
           result[key] = this.transformPath(value);
         } else if (Array.isArray(value)) {
@@ -70,7 +71,7 @@ export class PathTransformer {
         } else {
           result[key] = value;
         }
-      } else if (Array.isArray(value) || this.isObject(value)) {
+      } else if (Array.isArray(value) || PathTransformer.isObject(value)) {
         result[key] = this.execute(value);
       } else {
         result[key] = value;

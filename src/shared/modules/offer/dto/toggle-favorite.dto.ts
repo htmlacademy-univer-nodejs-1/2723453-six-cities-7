@@ -1,6 +1,7 @@
 ﻿import { IsIn } from 'class-validator';
+import { FavoriteStatus } from '../offer.constant.js';
 
 export class ToggleFavoriteDto {
-  @IsIn([0, 1], { message: 'Статус избранного должен быть 0 или 1' })
+  @IsIn(Object.values(FavoriteStatus), { message: 'Статус избранного должен быть 0 или 1' })
   public status!: number;
 }

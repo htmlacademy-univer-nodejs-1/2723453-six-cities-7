@@ -5,10 +5,10 @@ import { Middleware } from './middleware.interface.js';
 import { HttpError } from '../errors/http-error.js';
 
 export class ValidateObjectIdMiddleware implements Middleware {
-  constructor(private param: string) {}
+  constructor(private parameter: string) {}
 
   public execute({ params }: Request, _res: Response, next: NextFunction): void {
-    const objectId = params[this.param];
+    const objectId = params[this.parameter];
 
     if (typeof objectId === 'string' && Types.ObjectId.isValid(objectId)) {
       return next();

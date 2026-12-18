@@ -1,6 +1,7 @@
 ﻿import {Schema, Document, model, Types} from 'mongoose';
 import {User, USER_TYPES} from '../../types/index.js';
 import {createSHA256} from '../../helpers/index.js';
+import { DEFAULT_AVATAR_FILE_NAME, UserValidation } from './user.constant.js';
 
 
 export interface UserDocument extends User, Document {
@@ -17,8 +18,8 @@ const userSchema = new Schema({
   name: {
     type: String,
     required: true,
-    minlength: 1,
-    maxlength: 15,
+    minlength: UserValidation.NameMinLength,
+    maxlength: UserValidation.NameMaxLength,
   },
   email: {
     type: String,
@@ -29,12 +30,12 @@ const userSchema = new Schema({
   avatarPath: {
     type: String,
     required: false,
-    default: 'default-avatar.jpg',
+    default: DEFAULT_AVATAR_FILE_NAME,
   },
   password: {
     type: String,
     required: true,
-    minlength: 6,
+    minlength: UserValidation.PasswordMinLength,
   },
   userType: {
     type: String,

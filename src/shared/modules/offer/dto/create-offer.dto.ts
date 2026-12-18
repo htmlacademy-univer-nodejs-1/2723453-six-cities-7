@@ -27,6 +27,7 @@ import {
   HOUSING_TYPES,
   HousingType,
 } from '../../../types/index.js';
+import { OfferValidation } from '../offer.constant.js';
 
 export class CoordinatesDto implements Coordinates {
   @IsLatitude({ message: 'Некорректная широта (latitude)' })
@@ -38,11 +39,15 @@ export class CoordinatesDto implements Coordinates {
 
 export class CreateOfferDto {
   @IsString({ message: 'Наименование должно быть строкой' })
-  @Length(10, 100, { message: 'Длина наименования должна быть от 10 до 100 символов' })
+  @Length(OfferValidation.TitleMinLength, OfferValidation.TitleMaxLength, {
+    message: `Длина наименования должна быть от ${OfferValidation.TitleMinLength} до ${OfferValidation.TitleMaxLength} символов`,
+  })
   public title!: string;
 
   @IsString({ message: 'Описание должно быть строкой' })
-  @Length(20, 1024, { message: 'Длина описания должна быть от 20 до 1024 символов' })
+  @Length(OfferValidation.DescriptionMinLength, OfferValidation.DescriptionMaxLength, {
+    message: `Длина описания должна быть от ${OfferValidation.DescriptionMinLength} до ${OfferValidation.DescriptionMaxLength} символов`,
+  })
   public description!: string;
 
   @IsOptional()
@@ -57,8 +62,12 @@ export class CreateOfferDto {
   public previewImage!: string;
 
   @IsArray({ message: 'Фотографии жилья должны быть массивом' })
-  @ArrayMinSize(6, { message: 'Должно быть ровно 6 фотографий жилья' })
-  @ArrayMaxSize(6, { message: 'Должно быть ровно 6 фотографий жилья' })
+  @ArrayMinSize(OfferValidation.PhotosCount, {
+    message: `Должно быть ровно ${OfferValidation.PhotosCount} фотографий жилья`,
+  })
+  @ArrayMaxSize(OfferValidation.PhotosCount, {
+    message: `Должно быть ровно ${OfferValidation.PhotosCount} фотографий жилья`,
+  })
   @IsString({ each: true, message: 'Каждая фотография должна быть строкой-ссылкой' })
   public photosLinks!: string[];
 
@@ -69,18 +78,18 @@ export class CreateOfferDto {
   public housingType!: HousingType;
 
   @IsInt({ message: 'Количество комнат должно быть целым числом' })
-  @Min(1, { message: 'Минимальное количество комнат — 1' })
-  @Max(8, { message: 'Максимальное количество комнат — 8' })
+  @Min(OfferValidation.BedroomsMin, { message: `Минимальное количество комнат — ${OfferValidation.BedroomsMin}` })
+  @Max(OfferValidation.BedroomsMax, { message: `Максимальное количество комнат — ${OfferValidation.BedroomsMax}` })
   public bedrooms!: number;
 
   @IsInt({ message: 'Количество гостей должно быть целым числом' })
-  @Min(1, { message: 'Минимальное количество гостей — 1' })
-  @Max(10, { message: 'Максимальное количество гостей — 10' })
+  @Min(OfferValidation.GuestsMin, { message: `Минимальное количество гостей — ${OfferValidation.GuestsMin}` })
+  @Max(OfferValidation.GuestsMax, { message: `Максимальное количество гостей — ${OfferValidation.GuestsMax}` })
   public maxGuests!: number;
 
   @IsInt({ message: 'Стоимость аренды должна быть целым числом' })
-  @Min(100, { message: 'Минимальная стоимость аренды — 100' })
-  @Max(100000, { message: 'Максимальная стоимость аренды — 100 000' })
+  @Min(OfferValidation.PriceMin, { message: `Минимальная стоимость аренды — ${OfferValidation.PriceMin}` })
+  @Max(OfferValidation.PriceMax, { message: `Максимальная стоимость аренды — ${OfferValidation.PriceMax}` })
   public price!: number;
 
   @IsArray({ message: 'Удобства должны быть переданы массивом' })

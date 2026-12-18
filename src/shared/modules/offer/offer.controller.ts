@@ -24,6 +24,7 @@ import { CreateOfferDto } from './dto/create-offer.dto.js';
 import { UpdateOfferDto } from './dto/update-offer.dto.js';
 import {OfferDocument} from './offer.model.js';
 import {ToggleFavoriteDto} from './dto/toggle-favorite.dto.js';
+import {FavoriteStatus} from './offer.constant.js';
 
 @injectable()
 export class OfferController extends BaseController {
@@ -194,7 +195,7 @@ export class OfferController extends BaseController {
 
     const { offerId } = params;
 
-    if (body.status === 1) {
+    if (body.status === FavoriteStatus.Add) {
       await this.userService.addFavorite(tokenPayload.id, offerId);
     } else {
       await this.userService.removeFavorite(tokenPayload.id, offerId);

@@ -1,27 +1,27 @@
 ﻿import dayjs from 'dayjs';
-import {OfferGenerator} from './offer-generator.interface.js';
-import {MockServerData} from '../../types/index.js';
-import {generateRandomValue, getRandomItem, getRandomItems} from '../../helpers/index.js';
-import { CITIESCORDS, takeCityName } from '../../types/index.js';
+import { OfferGenerator } from './offer-generator.interface.js';
+import { CITY_COORDINATES, MockServerData, takeCityName } from '../../types/index.js';
+import { generateRandomValue, getRandomItem, getRandomItems } from '../../helpers/index.js';
+import { DEFAULT_COMMENTS_COUNT, OfferValidation } from '../../modules/offer/index.js';
 
-const MIN_PRICE = 100;
-const MAX_PRICE = 100000;
+const WeekDay = {
+  First: 1,
+  Last: 7,
+} as const;
 
-const MIN_BEDROOMS = 1;
-const MAX_BEDROOMS = 8;
+const BooleanFlag = {
+  False: 0,
+  True: 1,
+} as const;
 
-const MIN_GUESTS = 1;
-const MAX_GUESTS = 10;
-
-const MIN_RATING = 1;
-const MAX_RATING = 5;
-
-const FIRST_WEEK_DAY = 1;
-const LAST_WEEK_DAY = 7;
+const CoordinateOffset = {
+  Min: -0.02,
+  Max: 0.02,
+  Precision: 5,
+} as const;
 
 export class TSVOfferGenerator implements OfferGenerator {
-  constructor(private readonly mockData: MockServerData) {
-  }
+  constructor(private readonly mockData: MockServerData) {}
 
   public generate(): string {
     const title = getRandomItem(this.mockData.titles);
@@ -30,30 +30,34 @@ export class TSVOfferGenerator implements OfferGenerator {
     const previewImage = getRandomItem(this.mockData.previewImages);
     const housingType = getRandomItem(this.mockData.housingTypes);
     const hostEmail = getRandomItem(this.mockData.hostEmails);
-
-    const validCity = takeCityName(city);
-    const baseCoords = validCity ? CITIESCORDS[validCity] : CITIESCORDS.Paris;
-    const lat = (baseCoords.latitude + generateRandomValue(-0.02, 0.02, 5)).toFixed(5);
-    const lng = (baseCoords.longitude + generateRandomValue(-0.02, 0.02, 5)).toFixed(5);
-    const coordinates = `${lat}; ${lng}`;
-
-    const photos = getRandomItems(this.mockData.photos, 6).join(', ');
+    const photos = getRandomItems(this.mockData.photos, OfferValidation.PhotosCount).join(', ');
     const amenities = getRandomItems(this.mockData.amenities).join(', ');
 
+    const validCity = takeCityName(city);
+    const baseCoordinates = validCity ? CITY_COORDINATES[validCity] : CITY_COORDINATES.Paris;
+    const latitude = (
+      baseCoordinates.latitude + generateRandomValue(CoordinateOffset.Min, CoordinateOffset.Max, CoordinateOffset.Precision)
+    ).toFixed(CoordinateOffset.Precision);
+    const longitude = (
+      baseCoordinates.longitude + generateRandomValue(CoordinateOffset.Min, CoordinateOffset.Max, CoordinateOffset.Precision)
+    ).toFixed(CoordinateOffset.Precision);
+    const coordinates = `${latitude}; ${longitude}`;
+
     const postDate = dayjs()
-      .subtract(generateRandomValue(FIRST_WEEK_DAY, LAST_WEEK_DAY), 'day')
+      .subtract(generateRandomValue(WeekDay.First, WeekDay.Last), 'day')
       .toISOString();
 
-    const price = generateRandomValue(MIN_PRICE, MAX_PRICE);
-    const bedrooms = generateRandomValue(MIN_BEDROOMS, MAX_BEDROOMS);
-    const maxGuests = generateRandomValue(MIN_GUESTS, MAX_GUESTS);
+    const price = generateRandomValue(OfferValidation.PriceMin, OfferValidation.PriceMax);
+    const bedrooms = generateRandomValue(OfferValidation.BedroomsMin, OfferValidation.BedroomsMax);
+    const maxGuests = generateRandomValue(OfferValidation.GuestsMin, OfferValidation.GuestsMax);
+    const rating = generateRandomValue(
+      OfferValidation.RatingMin,
+      OfferValidation.RatingMax,
+      OfferValidation.RatingPrecision
+    );
 
-    const rating = generateRandomValue(MIN_RATING, MAX_RATING, 1);
-
-    const isPremium = generateRandomValue(0, 1) === 1 ? 'true' : 'false';
-    const isFavorite = generateRandomValue(0, 1) === 1 ? 'true' : 'false';
-
-    const commentsCount = 0;
+    const isPremium = generateRandomValue(BooleanFlag.False, BooleanFlag.True) === BooleanFlag.True ? 'true' : 'false';
+    const isFavorite = generateRandomValue(BooleanFlag.False, BooleanFlag.True) === BooleanFlag.True ? 'true' : 'false';
 
     return [
       title,
@@ -71,8 +75,8 @@ export class TSVOfferGenerator implements OfferGenerator {
       price,
       amenities,
       hostEmail,
-      commentsCount,
-      coordinates
+      DEFAULT_COMMENTS_COUNT,
+      coordinates,
     ].join('\t');
   }
 }

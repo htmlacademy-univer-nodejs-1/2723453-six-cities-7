@@ -1,5 +1,6 @@
 ﻿import { Schema, Document, model, Types } from 'mongoose';
 import { Offer, CITIES, HOUSING_TYPES, AMENITIES } from '../../types/index.js';
+import { DEFAULT_COMMENTS_COUNT, OfferValidation } from './offer.constant.js';
 
 export interface OfferDocument extends Omit<Offer, 'host'>, Document {
   host: Types.ObjectId;
@@ -12,15 +13,15 @@ const offerSchema = new Schema({
     type: String,
     required: true,
     trim: true,
-    minlength: 10,
-    maxlength: 100,
+    minlength: OfferValidation.TitleMinLength,
+    maxlength: OfferValidation.TitleMaxLength,
   },
   description: {
     type: String,
     required: true,
     trim: true,
-    minlength: 20,
-    maxlength: 1024,
+    minlength: OfferValidation.DescriptionMinLength,
+    maxlength: OfferValidation.DescriptionMaxLength,
   },
   postDate: {
     type: Date,
@@ -40,8 +41,8 @@ const offerSchema = new Schema({
     type: [String],
     required: true,
     validate: {
-      validator: (val: string[]) => val.length === 6,
-      message: 'Список фотографий жилья должен содержать ровно 6 изображений',
+      validator: (photos: string[]) => photos.length === OfferValidation.PhotosCount,
+      message: `Список фотографий жилья должен содержать ровно ${OfferValidation.PhotosCount} изображений`,
     },
   },
   isPremium: {
@@ -57,9 +58,9 @@ const offerSchema = new Schema({
   rating: {
     type: Number,
     required: true,
-    min: 1,
-    max: 5,
-    default: 1,
+    min: OfferValidation.RatingMin,
+    max: OfferValidation.RatingMax,
+    default: OfferValidation.RatingMin,
   },
   housingType: {
     type: String,
@@ -69,20 +70,20 @@ const offerSchema = new Schema({
   bedrooms: {
     type: Number,
     required: true,
-    min: 1,
-    max: 8,
+    min: OfferValidation.BedroomsMin,
+    max: OfferValidation.BedroomsMax,
   },
   maxGuests: {
     type: Number,
     required: true,
-    min: 1,
-    max: 10,
+    min: OfferValidation.GuestsMin,
+    max: OfferValidation.GuestsMax,
   },
   price: {
     type: Number,
     required: true,
-    min: 100,
-    max: 100000,
+    min: OfferValidation.PriceMin,
+    max: OfferValidation.PriceMax,
   },
   amenities: {
     type: [String],
@@ -96,7 +97,7 @@ const offerSchema = new Schema({
   },
   commentsCount: {
     type: Number,
-    default: 0,
+    default: DEFAULT_COMMENTS_COUNT,
   },
   location: {
     latitude: { type: Number, required: true },

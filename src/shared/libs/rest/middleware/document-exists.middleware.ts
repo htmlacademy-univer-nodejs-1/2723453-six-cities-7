@@ -8,11 +8,11 @@ export class DocumentExistsMiddleware implements Middleware {
   constructor(
     private readonly service: DocumentExists,
     private readonly entityName: string,
-    private readonly paramName: string,
+    private readonly parameterName: string,
   ) {}
 
   public async execute({params}: Request, _res: Response, next: NextFunction): Promise<void> {
-    const documentId = params[this.paramName];
+    const documentId = params[this.parameterName];
 
     if (typeof documentId !== 'string' || !(await this.service.exists(documentId))) {
       throw new HttpError(

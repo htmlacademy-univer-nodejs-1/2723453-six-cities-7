@@ -3,7 +3,7 @@ import { UserType } from '../../../types/index.js';
 
 export class UserRdo {
   @Expose()
-  public id!: string; //не уверен, что надо, но будто пригодится
+  public id!: string;
 
   @Expose()
   public name!: string;

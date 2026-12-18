@@ -1,15 +1,18 @@
-﻿import {inject, injectable} from 'inversify';
-import {Model, Types, PipelineStage} from 'mongoose';
-import {Component, CityName} from '../../types/index.js';
-import {Logger} from '../../libs/logger/index.js';
-import {OfferServiceInterface} from './offer-service.interface.js';
-import {OfferDocument} from './offer.model.js';
-import {CreateOfferDto} from './dto/create-offer.dto.js';
-import {UpdateOfferDto} from './dto/update-offer.dto.js';
-import {CommentDocument} from '../comment/index.js';
-
-const DEFAULT_OFFER_COUNT = 60;
-const PREMIUM_OFFER_COUNT = 3;
+﻿import { inject, injectable } from 'inversify';
+import { Model, Types, PipelineStage } from 'mongoose';
+import { Component, CityName } from '../../types/index.js';
+import { Logger } from '../../libs/logger/index.js';
+import { OfferServiceInterface } from './offer-service.interface.js';
+import { OfferDocument } from './offer.model.js';
+import { CreateOfferDto } from './dto/create-offer.dto.js';
+import { UpdateOfferDto } from './dto/update-offer.dto.js';
+import { CommentDocument } from '../comment/index.js';
+import {
+  DEFAULT_COMMENTS_COUNT,
+  OfferCount,
+  OfferValidation,
+  SortType,
+} from './offer.constant.js';
 
 @injectable()
 export class DefaultOfferService implements OfferServiceInterface {
@@ -17,18 +20,17 @@ export class DefaultOfferService implements OfferServiceInterface {
     @inject(Component.Logger) private readonly logger: Logger,
     @inject(Component.OfferModel) private readonly offerModel: Model<OfferDocument>,
     @inject(Component.CommentModel) private readonly commentModel: Model<CommentDocument>
-  ) {
-  }
+  ) {}
 
   private get offerPipeline(): PipelineStage[] {
     return [
       {
         $lookup: {
           from: 'comments',
-          let: {offerId: '$_id'},
+          let: { offerId: '$_id' },
           pipeline: [
-            {$match: {$expr: {$eq: ['$offerId', '$$offerId']}}},
-            {$project: {_id: 0, rating: 1}},
+            { $match: { $expr: { $eq: ['$offerId', '$$offerId'] } } },
+            { $project: { _id: 0, rating: 1 } },
           ],
           as: 'comments',
         },
@@ -49,14 +51,14 @@ export class DefaultOfferService implements OfferServiceInterface {
       },
       {
         $addFields: {
-          id: {$toString: '$_id'},
+          id: { $toString: '$_id' },
           'host.id': { $toString: '$host._id' },
-          commentsCount: {$size: '$comments'},
+          commentsCount: { $size: '$comments' },
           rating: {
             $cond: {
-              if: {$gt: [{$size: '$comments'}, 0]},
-              then: {$round: [{$avg: '$comments.rating'}, 1]},
-              else: {$ifNull: ['$rating', 1]},
+              if: { $gt: [{ $size: '$comments' }, DEFAULT_COMMENTS_COUNT] },
+              then: { $round: [{ $avg: '$comments.rating' }, OfferValidation.RatingPrecision] },
+              else: { $ifNull: ['$rating', OfferValidation.RatingMin] },
             },
           },
         },
@@ -66,7 +68,6 @@ export class DefaultOfferService implements OfferServiceInterface {
       },
     ];
   }
-
 
   public async create(dto: CreateOfferDto, userId: string): Promise<OfferDocument> {
     const newOffer = await this.offerModel.create({
@@ -86,7 +87,7 @@ export class DefaultOfferService implements OfferServiceInterface {
   public async findById(offerId: string): Promise<OfferDocument | null> {
     const [offer] = await this.offerModel
       .aggregate<OfferDocument>([
-        {$match: {_id: new Types.ObjectId(offerId)}},
+        { $match: { _id: new Types.ObjectId(offerId) } },
         ...this.offerPipeline,
       ])
       .exec();
@@ -94,12 +95,12 @@ export class DefaultOfferService implements OfferServiceInterface {
     return offer ?? null;
   }
 
-  public async find(count = DEFAULT_OFFER_COUNT): Promise<OfferDocument[]> {
+  public async find(count: number = OfferCount.Default): Promise<OfferDocument[]> {
     return this.offerModel
       .aggregate<OfferDocument>([
         ...this.offerPipeline,
-        {$sort: {postDate: -1}},
-        {$limit: count},
+        { $sort: { postDate: SortType.Down } },
+        { $limit: count },
       ])
       .exec();
   }
@@ -107,16 +108,16 @@ export class DefaultOfferService implements OfferServiceInterface {
   public async findPremiumByCity(city: CityName): Promise<OfferDocument[]> {
     return this.offerModel
       .aggregate<OfferDocument>([
-        {$match: {city, isPremium: true}},
+        { $match: { city, isPremium: true } },
         ...this.offerPipeline,
-        {$sort: {postDate: -1}},
-        {$limit: PREMIUM_OFFER_COUNT},
+        { $sort: { postDate: SortType.Down } },
+        { $limit: OfferCount.Premium },
       ])
       .exec();
   }
 
   public async updateById(offerId: string, dto: UpdateOfferDto): Promise<OfferDocument | null> {
-    await this.offerModel.findByIdAndUpdate(offerId, dto, {returnDocument: 'after'}).exec();
+    await this.offerModel.findByIdAndUpdate(offerId, dto, { returnDocument: 'after' }).exec();
     return this.findById(offerId);
   }
 
@@ -124,7 +125,7 @@ export class DefaultOfferService implements OfferServiceInterface {
     const deletedOffer = await this.offerModel.findByIdAndDelete(offerId).exec();
 
     if (deletedOffer) {
-      await this.commentModel.deleteMany({offerId}).exec();
+      await this.commentModel.deleteMany({ offerId }).exec();
       this.logger.info(`Предложение ${offerId} и все его комментарии успешно удалены.`);
     }
 
@@ -132,25 +133,26 @@ export class DefaultOfferService implements OfferServiceInterface {
   }
 
   public async updateRating(offerId: string): Promise<OfferDocument | null> {
-    // Агрегация по всем существующим комментариям этого предложения
     const [result] = await this.commentModel.aggregate<{ rating: number; commentsCount: number }>([
-      {$match: {offerId: new Types.ObjectId(offerId)}},
+      { $match: { offerId: new Types.ObjectId(offerId) } },
       {
         $group: {
           _id: '$offerId',
-          rating: {$avg: '$rating'},
-          commentsCount: {$sum: 1},
+          rating: { $avg: '$rating' },
+          commentsCount: { $sum: 1 },
         },
       },
     ]).exec();
 
-    const rating = result ? Number(result.rating.toFixed(1)) : 1;
-    const commentsCount = result ? result.commentsCount : 0;
+    const rating = result
+      ? Number(result.rating.toFixed(OfferValidation.RatingPrecision))
+      : OfferValidation.RatingMin;
+    const commentsCount = result ? result.commentsCount : DEFAULT_COMMENTS_COUNT;
 
     return this.offerModel.findByIdAndUpdate(offerId, {
       rating,
       commentsCount,
-    }, {returnDocument: 'after'}).exec();
+    }, { returnDocument: 'after' }).exec();
   }
 
   public async exists(documentId: string): Promise<boolean> {

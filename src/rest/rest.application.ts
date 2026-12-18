@@ -10,8 +10,7 @@ import {
   Controller,
   ExceptionFilter,
   ParseTokenMiddleware,
-  STATIC_FILES_ROUTE,
-  STATIC_UPLOAD_ROUTE,
+  StaticRoute,
 } from '../shared/libs/rest/index.js';
 
 @injectable()
@@ -47,11 +46,11 @@ export class RestApplication {
     this.server.use(cors());
     this.server.use(express.json());
     this.server.use(
-      STATIC_UPLOAD_ROUTE,
+      StaticRoute.Upload,
       express.static(this.config.get('UPLOAD_DIRECTORY'))
     );
     this.server.use(
-      STATIC_FILES_ROUTE,
+      StaticRoute.Files,
       express.static(this.config.get('STATIC_DIRECTORY_PATH'))
     );
     this.server.use(authenticateMiddleware.execute.bind(authenticateMiddleware));

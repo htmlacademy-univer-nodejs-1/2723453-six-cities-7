@@ -5,8 +5,8 @@ export function isMockServerData(data: unknown): data is MockServerData {
     return false;
   }
 
-  const isStringArray = (arr: unknown): boolean => Array.isArray(arr) &&
-    arr.every((item) => typeof item === 'string');
+  const isStringArray = (items: unknown): boolean => Array.isArray(items) &&
+    items.every((item) => typeof item === 'string');
 
   return (
     'titles' in data && isStringArray(data.titles) &&

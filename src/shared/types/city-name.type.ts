@@ -7,8 +7,7 @@ export function takeCityName(value: string): CityName | undefined {
   return CITIES.find((city) => city === value);
 }
 
-//вроде удобно будет, но точно ли здесь это определять?
-export const CITIESCORDS: Record<CityName, Coordinates> = {
+export const CITY_COORDINATES: Record<CityName, Coordinates> = {
   Paris: {latitude: 48.85661, longitude: 2.351499},
   Cologne: {latitude: 50.938361, longitude: 6.959974},
   Brussels: {latitude: 50.846557, longitude: 4.351697},

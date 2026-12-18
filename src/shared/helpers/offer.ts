@@ -1,4 +1,7 @@
 ﻿import {Offer, takeAmenity, takeCityName, takeHousingType} from '../types/index.js';
+import {DEFAULT_AVATAR_FILE_NAME} from '../modules/user/index.js';
+
+const DECIMAL_RADIX = 10;
 
 export function createOffer(offerData: string): Offer {
   const [
@@ -47,7 +50,7 @@ export function createOffer(offerData: string): Offer {
     password: '123',
     name: hostEmail.split('@')[0],
     userType: 'regular' as const,
-    avatarPath: 'default-avatar.jpg'
+    avatarPath: DEFAULT_AVATAR_FILE_NAME,
   };
 
   const [latitude, longitude] = location.split(';');
@@ -63,12 +66,12 @@ export function createOffer(offerData: string): Offer {
     isFavorite: isFavorite.toLowerCase() === 'true',
     rating: Number.parseFloat(rating),
     housingType: parsedType,
-    bedrooms: Number.parseInt(bedrooms, 10),
-    maxGuests: Number.parseInt(maxAdults, 10),
-    price: Number.parseInt(price, 10),
+    bedrooms: Number.parseInt(bedrooms, DECIMAL_RADIX),
+    maxGuests: Number.parseInt(maxAdults, DECIMAL_RADIX),
+    price: Number.parseInt(price, DECIMAL_RADIX),
     amenities: parsedAmenities,
     host: user,
-    commentsCount: Number.parseInt(commentsCount, 10),
+    commentsCount: Number.parseInt(commentsCount, DECIMAL_RADIX),
     location: {
       latitude: Number.parseFloat(latitude),
       longitude: Number.parseFloat(longitude)

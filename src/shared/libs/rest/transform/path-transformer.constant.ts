@@ -14,5 +14,8 @@ export const STATIC_RESOURCE_FIELDS = [
   'photosLinks',
 ];
 
-export const STATIC_UPLOAD_ROUTE = '/upload';
-export const STATIC_FILES_ROUTE = '/static';
+export const StaticRoute = {
+  Upload: '/upload',
+  Files: '/static',
+} as const;
+
