@@ -5,8 +5,6 @@ import {TSVOfferGenerator} from '../../shared/libs/offer-generator/index.js';
 import {getErrorMessage} from '../../shared/helpers/index.js';
 import {TSVFileWriter} from '../../shared/libs/file-writer/index.js';
 
-const DECIMAL_RADIX = 10;
-
 export class GenerateCommand implements Command {
   private initialData!: MockServerData;
 
@@ -16,7 +14,12 @@ export class GenerateCommand implements Command {
 
   public async execute(...parameters: string[]): Promise<void> {
     const [count, filepath, url] = parameters;
-    const offerCount = Number.parseInt(count, DECIMAL_RADIX);
+
+    const offerCount = Number(count);
+    if (!count || !filepath || !url || !Number.isInteger(offerCount) || offerCount <= 0) {
+      console.error('Некорректные аргументы. Ожидается: --generate <n> <filepath> <url>');
+      return;
+    }
 
     try {
       await this.load(url);

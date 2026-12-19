@@ -116,7 +116,7 @@ export class UserController extends BaseController {
       );
     }
 
-    this.ok(res, fillDTO(LoggedUserRdo, foundUser));
+    this.ok(res, fillDTO(UserRdo, foundUser));
   }
 
   public async uploadAvatar(

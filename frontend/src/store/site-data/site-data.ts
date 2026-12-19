@@ -81,6 +81,10 @@ export const siteData = createSlice({
         } else {
           state.favoriteOffers = state.favoriteOffers.filter((favoriteOffer) => favoriteOffer.id !== updatedOffer.id);
         }
+
+        state.premiumOffers = state.premiumOffers.map((offer) =>
+          offer.id === updatedOffer.id ? updatedOffer : offer
+        );
       });
   }
 });

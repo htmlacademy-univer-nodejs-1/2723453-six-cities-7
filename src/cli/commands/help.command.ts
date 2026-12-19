@@ -16,7 +16,7 @@ export class HelpCommand implements Command {
   ${chalk.bold.yellow('Команды:')}
       ${chalk.green('--version')}:                   ${chalk.white('# выводит номер версии')}
       ${chalk.green('--help')}:                      ${chalk.white('# печатает этот текст')}
-      ${chalk.green('--import')} ${chalk.blue('<path>')}:             ${chalk.white('# импортирует данные из TSV')}
+      ${chalk.green('--import')} ${chalk.blue('<path> <login> <password> <host> <dbname> <salt>')}:             ${chalk.white('# импортирует данные из TSV')}
       ${chalk.green('--generate')} ${chalk.blue('<n> <path> <url>')}: ${chalk.white('# генерирует произвольное количество тестовых данных')}
 `);
   }

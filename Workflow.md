@@ -108,4 +108,4 @@ npm run mock:server
 * `mocks/` — тестовые данные и заготовки для мок-сервера.
 * `static/` — статические файлы по умолчанию (аватар по умолчанию).
 * `upload/` — директория для загружаемых пользователями файлов (игнорируется Git).
-* `docker-compose.yaml` — конфигурация Docker для разворачивания MongoDB и Mongo Express.
+* `docker-compose.yml` — конфигурация Docker для разворачивания MongoDB и Mongo Express.

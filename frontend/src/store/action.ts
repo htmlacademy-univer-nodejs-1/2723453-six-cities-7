@@ -106,6 +106,7 @@ export const deleteOffer = createAsyncThunk<void, string, { extra: Extra }>(
     const { api, history } = extra;
     await api.delete(`${ApiRoute.Offers}/${id}`);
     dispatch(fetchOffers());
+    dispatch(fetchFavoriteOffers());
     history.push(AppRoute.Root);
   }
 );

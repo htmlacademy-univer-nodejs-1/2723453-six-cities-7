@@ -96,7 +96,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/loggedUser'
+                $ref: '#/components/schemas/user'
 
         "401":
           description: Пользователь не авторизован (токен не передан или невалиден).

@@ -21,12 +21,12 @@ export class PinoLogger implements Logger {
     const multiTransport = transport({
       targets: [
         {
-          target: 'pino/file',
+          target: LogFile.Target,
           options: { destination, mkdir: true },
           level: 'debug'
         },
         {
-          target: 'pino/file',
+          target: LogFile.Target,
           level: 'info',
           options: {},
         }
