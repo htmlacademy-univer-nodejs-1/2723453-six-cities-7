@@ -21,7 +21,7 @@ export class RestConfig implements Config<RestSchema> {
     configRestSchema.load({});
 
     try {
-      configRestSchema.validate({allowed: 'strict', output: this.logger.info});
+      configRestSchema.validate({allowed: 'strict', output: this.logger.info.bind(this.logger)});
     } catch (error) {
       this.logger.error('Config validation error:', error as Error);
       throw new Error('Config validation error');

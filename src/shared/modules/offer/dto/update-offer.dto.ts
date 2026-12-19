@@ -1,13 +1,13 @@
 ﻿import {
   ArrayMaxSize,
   ArrayMinSize,
-  ArrayNotEmpty,
+  ArrayNotEmpty, ArrayUnique,
   IsArray,
   IsBoolean,
   IsDateString,
   IsIn,
   IsInt,
-  IsNotEmpty,
+  IsNotEmpty, IsObject,
   IsOptional,
   IsString,
   Length,
@@ -64,6 +64,7 @@ export class UpdateOfferDto {
     message: `Должно быть ровно ${OfferValidation.PhotosCount} фотографий жилья`,
   })
   @IsString({ each: true, message: 'Каждая фотография должна быть строкой-ссылкой' })
+  @IsNotEmpty({ each: true, message: 'Ссылка на фотографию не может быть пустой' })
   public photosLinks?: string[];
 
   @IsOptional()
@@ -95,11 +96,13 @@ export class UpdateOfferDto {
   @IsOptional()
   @IsArray({ message: 'Удобства должны быть переданы массивом' })
   @ArrayNotEmpty({ message: 'Выберите хотя бы одно удобство' })
+  @ArrayUnique({ message: 'Удобства не должны дублироваться' })
   @IsIn(AMENITIES, { each: true, message: 'Недопустимое значение в списке удобств' })
   public amenities?: Amenity[];
 
   @IsOptional()
   @ValidateNested()
+  @IsObject()
   @Type(() => CoordinatesDto)
   public location?: CoordinatesDto;
 }

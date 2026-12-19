@@ -1,6 +1,6 @@
 ﻿import { Command } from './command.interface.js';
 import { TSVFileReader } from '../../shared/libs/file-reader/index.js';
-import { createOffer, getErrorMessage, getMongoURI } from '../../shared/helpers/index.js';
+import { createOffer, getMongoURI } from '../../shared/helpers/index.js';
 import { UserServiceInterface, DefaultUserService, UserModel } from '../../shared/modules/user/index.js';
 import { OfferServiceInterface, DefaultOfferService, OfferModel } from '../../shared/modules/offer/index.js';
 import { DatabaseClient, MongoDatabaseClient } from '../../shared/libs/database-client/index.js';
@@ -22,23 +22,30 @@ export class ImportCommand implements Command {
     this.onCompleteImport = this.onCompleteImport.bind(this);
 
     this.logger = new ConsoleLogger();
-    this.offerService = new DefaultOfferService(this.logger, OfferModel, CommentModel);
+    this.offerService = new DefaultOfferService(this.logger, OfferModel, CommentModel, UserModel);
     this.userService = new DefaultUserService(this.logger, UserModel);
     this.databaseClient = new MongoDatabaseClient(this.logger);
   }
 
-  private async onImportedLine(line: string, resolve: () => void) {
-    const offer = createOffer(line);
-    await this.saveOffer(offer);
-    resolve();
+  private async onImportedLine(
+    line: string,
+    resolve: () => void,
+    reject: (error: unknown) => void
+  ): Promise<void> {
+    try {
+      const offer = createOffer(line);
+      await this.saveOffer(offer);
+      resolve();
+    } catch (error) {
+      reject(error);
+    }
   }
 
-  private async onCompleteImport(count: number) {
+  private onCompleteImport(count: number): void {
     this.logger.info(`Импорт успешно завершен! Сохранено строк: ${count}.`);
-    await this.databaseClient.disconnect();
   }
 
-  private async saveOffer(offer: Offer) {
+  private async saveOffer(offer: Offer): Promise<void> {
     const user = await this.userService.findOrCreate({
       ...offer.host,
       password: DEFAULT_USER_PASSWORD,
@@ -67,6 +74,15 @@ export class ImportCommand implements Command {
 
   public async execute(...parameters: string[]): Promise<void> {
     const [filename, login, password, host, databaseName, salt] = parameters;
+
+    if (!filename || !login || !password || !host || !databaseName || !salt) {
+      this.logger.error(
+        'Недостаточно аргументов для команды --import.',
+        new Error('Ожидается: --import <filepath> <login> <password> <host> <dbname> <salt>')
+      );
+      return;
+    }
+
     const uri = getMongoURI(login, password, host, DEFAULT_DB_PORT, databaseName);
     this.salt = salt;
 
@@ -81,8 +97,10 @@ export class ImportCommand implements Command {
       await fileReader.read();
     } catch (error) {
       this.logger.error(`Не удалось импортировать данные из файла: ${filename}`, error as Error);
-      this.logger.error(`Причина: ${getErrorMessage(error)}`, error as Error);
-      await this.databaseClient.disconnect();
+    } finally {
+      if (this.databaseClient.isConnected()) {
+        await this.databaseClient.disconnect();
+      }
     }
   }
 }

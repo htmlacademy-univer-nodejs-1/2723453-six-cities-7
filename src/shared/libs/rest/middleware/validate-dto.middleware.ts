@@ -3,19 +3,35 @@ import { ClassConstructor, plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { StatusCodes } from 'http-status-codes';
 import { Middleware } from './middleware.interface.js';
+import { HttpError } from '../errors/http-error.js';
 
 export class ValidateDtoMiddleware implements Middleware {
-  constructor(private dto: ClassConstructor<object>) {}
+  constructor(private readonly dto: ClassConstructor<object>) {}
 
-  public async execute({ body }: Request, res: Response, next: NextFunction): Promise<void> {
-    const dtoInstance = plainToInstance(this.dto, body);
-    const errors = await validate(dtoInstance);
+  public async execute(req: Request, res: Response, next: NextFunction): Promise<void> {
+    if (typeof req.body !== 'object' || req.body === null || Array.isArray(req.body)) {
+      throw new HttpError(
+        StatusCodes.BAD_REQUEST,
+        'Request body must be a JSON object',
+        'ValidateDtoMiddleware'
+      );
+    }
+
+    const dtoInstance = plainToInstance(this.dto, req.body);
+    const errors = await validate(dtoInstance, {
+      whitelist: true,
+      validationError: {
+        target: false,
+        value: false,
+      },
+    });
 
     if (errors.length > 0) {
       res.status(StatusCodes.BAD_REQUEST).send(errors);
       return;
     }
 
-    next();
+    req.body = dtoInstance;
+    return next();
   }
 }

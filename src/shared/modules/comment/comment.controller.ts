@@ -15,7 +15,7 @@ import {OfferServiceInterface} from '../offer/index.js';
 import {fillDTO} from '../../helpers/index.js';
 import {CommentRdo} from './rdo/comment.rdo.js';
 import {CreateCommentRequest} from './create-comment-request.type.js';
-import {CreateCommentDto} from './index.js';
+import {CreateCommentDto} from './dto/create-comment.dto.js';
 
 @injectable()
 export class CommentController extends BaseController {
@@ -52,9 +52,6 @@ export class CommentController extends BaseController {
     { body, tokenPayload }: CreateCommentRequest,
     res: Response
   ): Promise<void> {
-    if (!tokenPayload) {
-      throw new HttpError(StatusCodes.UNAUTHORIZED, 'Unauthorized', 'CommentController');
-    }
 
     if (!await this.offerService.exists(body.offerId)) {
       throw new HttpError(

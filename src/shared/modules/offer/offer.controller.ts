@@ -112,9 +112,6 @@ export class OfferController extends BaseController {
     { body, tokenPayload }: CreateOfferRequest,
     res: Response,
   ): Promise<void> {
-    if (!tokenPayload) {
-      throw new HttpError(StatusCodes.UNAUTHORIZED, 'Unauthorized', 'OfferController');
-    }
 
     const result = await this.offerService.create(body, tokenPayload.id);
     this.created(res, fillDTO(OfferDetailsRdo, result));
@@ -123,7 +120,7 @@ export class OfferController extends BaseController {
   public async show({ params, tokenPayload }: Request<{offerId: string}>, res: Response): Promise<void> {
     const offer = await this.offerService.findById(params.offerId);
     if (offer) {
-      await this.setFavoritesFlag([offer], tokenPayload?.id); // <-- 1 строчка!
+      await this.setFavoritesFlag([offer], tokenPayload?.id);
     }
     this.ok(res, fillDTO(OfferDetailsRdo, offer));
   }
@@ -132,7 +129,7 @@ export class OfferController extends BaseController {
     { body, params, tokenPayload }: UpdateOfferRequest,
     res: Response,
   ): Promise<void> {
-    if (!tokenPayload || !(await this.offerService.isAuthor(params.offerId, tokenPayload.id))) {
+    if (!(await this.offerService.isAuthor(params.offerId, tokenPayload.id))) {
       throw new HttpError(
         StatusCodes.FORBIDDEN,
         'Редактировать предложение может только его автор.',
@@ -151,7 +148,7 @@ export class OfferController extends BaseController {
     { params, tokenPayload }: Request<{offerId: string}>,
     res: Response,
   ): Promise<void> {
-    if (!tokenPayload || !(await this.offerService.isAuthor(params.offerId, tokenPayload.id))) {
+    if (!(await this.offerService.isAuthor(params.offerId, tokenPayload.id))) {
       throw new HttpError(
         StatusCodes.FORBIDDEN,
         'Удалять предложение может только его автор.',
@@ -174,9 +171,6 @@ export class OfferController extends BaseController {
   }
 
   public async getFavorites({ tokenPayload }: Request, res: Response): Promise<void> {
-    if (!tokenPayload) {
-      throw new HttpError(StatusCodes.UNAUTHORIZED, 'Unauthorized', 'OfferController');
-    }
 
     const offers = await this.userService.findFavorites(tokenPayload.id);
     offers.forEach((offer) => {
@@ -189,9 +183,6 @@ export class OfferController extends BaseController {
     { params, body, tokenPayload }: Request<{offerId: string}, RequestBody, { status: number }>,
     res: Response,
   ): Promise<void> {
-    if (!tokenPayload) {
-      throw new HttpError(StatusCodes.UNAUTHORIZED, 'Unauthorized', 'OfferController');
-    }
 
     const { offerId } = params;
 

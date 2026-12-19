@@ -28,7 +28,7 @@ export class RestApplication {
     this.server = express();
   }
 
-  private async initDb() {
+  private async initDatabase() {
     const mongoUri = getMongoURI(
       this.config.get('DB_USER'),
       this.config.get('DB_PASSWORD'),
@@ -75,7 +75,7 @@ export class RestApplication {
     this.logger.info('Application initialization');
 
     this.logger.info('Init database');
-    await this.initDb();
+    await this.initDatabase();
     this.logger.info('Init database completed');
 
     this.logger.info('Init app-level middleware');

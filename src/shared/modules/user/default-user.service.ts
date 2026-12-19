@@ -35,10 +35,10 @@ export class DefaultUserService implements UserServiceInterface {
   }
 
   public async findOrCreate(dto: CreateUserDto, salt: string): Promise<UserDocument> {
-    const existedUser = await this.findByEmail(dto.email);
+    const existingUser = await this.findByEmail(dto.email);
 
-    if (existedUser) {
-      return existedUser;
+    if (existingUser) {
+      return existingUser;
     }
 
     return this.create(dto, salt);

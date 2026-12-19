@@ -1,5 +1,8 @@
-﻿import { CityLocation } from '../const';
+﻿import { CityLocation, GOODS } from '../const';
 import type { CityName, Comment, NewOffer, Offer, Type, User } from '../types/types';
+
+const OFFER_PHOTOS_COUNT = 6;
+const DEFAULT_AMENITY = GOODS[0];
 
 export type ServerUser = {
   id: string;
@@ -84,33 +87,26 @@ export const adaptCommentToClient = (comment: ServerComment): Comment => ({
 export const adaptCommentsToClient = (comments: ServerComment[]): Comment[] =>
   comments.map(adaptCommentToClient);
 
-export const adaptCreateOfferToServer = (offer: NewOffer) => ({
+const adaptOfferToServer = (offer: NewOffer, images: string[] = []) => ({
   title: offer.title,
   description: offer.description,
   city: offer.city.name,
   previewImage: offer.previewImage,
-  // Форма фронтенда без 6 отдельных полей под фото, заполняю 6 ссылками
-  photosLinks: Array.from({ length: 6 }, () => offer.previewImage),
+  photosLinks:
+    images.length === OFFER_PHOTOS_COUNT
+      ? images
+      : Array.from({ length: OFFER_PHOTOS_COUNT }, () => offer.previewImage),
   isPremium: offer.isPremium,
   housingType: offer.type,
   bedrooms: offer.bedrooms,
   maxGuests: offer.maxAdults,
   price: offer.price,
-  amenities: offer.goods.length > 0 ? offer.goods : ['Breakfast'],
+  amenities: offer.goods.length > 0 ? offer.goods : [DEFAULT_AMENITY],
   location: offer.location,
 });
 
-export const adaptUpdateOfferToServer = (offer: Offer) => ({
-  title: offer.title,
-  description: offer.description,
-  city: offer.city.name,
-  previewImage: offer.previewImage,
-  photosLinks: offer.images.length === 6 ? offer.images : Array.from({ length: 6 }, () => offer.previewImage),
-  isPremium: offer.isPremium,
-  housingType: offer.type,
-  bedrooms: offer.bedrooms,
-  maxGuests: offer.maxAdults,
-  price: offer.price,
-  amenities: offer.goods.length > 0 ? offer.goods : ['Breakfast'],
-  location: offer.location,
-});
+export const adaptCreateOfferToServer = (offer: NewOffer) =>
+  adaptOfferToServer(offer);
+
+export const adaptUpdateOfferToServer = (offer: Offer) =>
+  adaptOfferToServer(offer, offer.images);

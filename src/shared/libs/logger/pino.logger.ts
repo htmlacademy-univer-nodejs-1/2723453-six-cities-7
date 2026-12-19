@@ -4,20 +4,25 @@ import {getCurrentModuleDirectoryPath} from '../../helpers/index.js';
 import { injectable } from 'inversify';
 import { resolve } from 'node:path';
 
+const LogFile = {
+  RootRelativePath: '../../../',
+  Path: 'logs/rest.log',
+  Target: 'pino/file',
+} as const;
+
 @injectable()
 export class PinoLogger implements Logger {
   private readonly logger: PinoInstance;
 
   constructor() {
     const modulePath = getCurrentModuleDirectoryPath();
-    const logFilePath = 'logs/rest.log';
-    const destination = resolve(modulePath, '../../../', logFilePath);
+    const destination = resolve(modulePath, LogFile.RootRelativePath, LogFile.Path);
 
     const multiTransport = transport({
       targets: [
         {
           target: 'pino/file',
-          options: { destination },
+          options: { destination, mkdir: true },
           level: 'debug'
         },
         {

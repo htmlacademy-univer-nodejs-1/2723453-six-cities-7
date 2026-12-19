@@ -1,7 +1,7 @@
 ﻿import {Schema, Document, model, Types} from 'mongoose';
 import {User, USER_TYPES} from '../../types/index.js';
 import {createSHA256} from '../../helpers/index.js';
-import { DEFAULT_AVATAR_FILE_NAME, UserValidation } from './user.constant.js';
+import { DEFAULT_AVATAR_FILE_NAME, EMAIL_REGEX, UserValidation } from './user.constant.js';
 
 
 export interface UserDocument extends User, Document {
@@ -25,7 +25,7 @@ const userSchema = new Schema({
     type: String,
     required: true,
     unique: true,
-    match: [/^([\w-.]+@([\w-]+\.)+[\w-]{2,4})?$/, 'Некорректный email адрес'],
+    match: [EMAIL_REGEX, 'Некорректный email адрес'],
   },
   avatarPath: {
     type: String,

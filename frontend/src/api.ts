@@ -1,6 +1,7 @@
 import axios, { AxiosInstance, AxiosRequestConfig, AxiosError } from 'axios';
 import { toast } from 'react-toastify';
 
+import { ApiRoute } from './const';
 import { Token } from './utils';
 
 const BACKEND_URL = 'http://localhost:4000';
@@ -15,8 +16,12 @@ export const createAPI = (): AxiosInstance => {
   api.interceptors.request.use(
     (config: AxiosRequestConfig) => {
       const token = Token.get();
+      const method = config.method?.toLowerCase();
+      const isAuthSubmit =
+        method === 'post' &&
+        (config.url === ApiRoute.Login || config.url === ApiRoute.Register);
 
-      if (token && config.headers) {
+      if (token && config.headers && !isAuthSubmit && !config.headers['Authorization']) {
         config.headers['Authorization'] = `Bearer ${token}`;
       }
 
@@ -27,7 +32,10 @@ export const createAPI = (): AxiosInstance => {
   api.interceptors.response.use(
     (response) => response,
     (error: AxiosError) => {
-      const isAuthCheck = error.config?.url === '/users/login' && error.config?.method === 'get';
+      const isAuthCheck =
+        error.config?.url === ApiRoute.Login &&
+        error.config?.method?.toLowerCase() === 'get';
+
       if (!isAuthCheck) {
         toast.dismiss();
         const responseData = error.response?.data;

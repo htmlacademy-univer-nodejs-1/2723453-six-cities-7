@@ -47,7 +47,7 @@ export function createOffer(offerData: string): Offer {
 
   const user = {
     email: hostEmail,
-    password: '123',
+    password: '',
     name: hostEmail.split('@')[0],
     userType: 'regular' as const,
     avatarPath: DEFAULT_AVATAR_FILE_NAME,

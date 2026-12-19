@@ -8,7 +8,7 @@ import {Logger} from '../../libs/logger/index.js';
 import {LoginUserDto, UserDocument, UserServiceInterface} from '../user/index.js';
 import {TokenPayload} from './types/token-payload.type.js';
 import {Config, RestSchema} from '../../libs/config/index.js';
-import {JWT_ALGORITHM, JWT_EXPIRED} from './auth.constant.js';
+import {Jwt} from './auth.constant.js';
 import {HttpError} from '../../libs/rest/index.js';
 
 @injectable()
@@ -31,9 +31,9 @@ export class DefaultAuthService implements AuthService {
 
     this.logger.info(`Create token for ${user.email}`);
     return new SignJWT(tokenPayload)
-      .setProtectedHeader({alg: JWT_ALGORITHM})
+      .setProtectedHeader({ alg: Jwt.Algorithm })
       .setIssuedAt()
-      .setExpirationTime(JWT_EXPIRED)
+      .setExpirationTime(Jwt.Expired)
       .sign(secretKey);
   }
 

@@ -72,9 +72,9 @@ export class UserController extends BaseController {
       );
     }
 
-    const existsUser = await this.userService.findByEmail(body.email);
+    const existingUser = await this.userService.findByEmail(body.email);
 
-    if (existsUser) {
+    if (existingUser) {
       throw new HttpError(
         StatusCodes.CONFLICT,
         `Пользователь с email «${body.email}» уже существует.`,
@@ -105,7 +105,10 @@ export class UserController extends BaseController {
   }
 
   public async checkAuth({ tokenPayload }: Request, res: Response): Promise<void> {
-    if (!tokenPayload) {
+
+    const foundUser = await this.userService.findByEmail(tokenPayload.email);
+
+    if (!foundUser) {
       throw new HttpError(
         StatusCodes.UNAUTHORIZED,
         'Unauthorized',
@@ -113,26 +116,13 @@ export class UserController extends BaseController {
       );
     }
 
-    const foundedUser = await this.userService.findByEmail(tokenPayload?.email);
-
-    if (!foundedUser) {
-      throw new HttpError(
-        StatusCodes.UNAUTHORIZED,
-        'Unauthorized',
-        'UserController'
-      );
-    }
-
-    this.ok(res, fillDTO(LoggedUserRdo, foundedUser));
+    this.ok(res, fillDTO(LoggedUserRdo, foundUser));
   }
 
   public async uploadAvatar(
     { tokenPayload, file }: Request,
     res: Response,
   ): Promise<void> {
-    if (!tokenPayload) {
-      throw new HttpError(StatusCodes.UNAUTHORIZED, 'Unauthorized', 'UserController');
-    }
 
     if (!file) {
       throw new HttpError(StatusCodes.BAD_REQUEST, 'Avatar file is required', 'UserController');

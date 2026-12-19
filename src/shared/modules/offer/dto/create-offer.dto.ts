@@ -1,7 +1,7 @@
 ﻿import {
   ArrayMaxSize,
   ArrayMinSize,
-  ArrayNotEmpty,
+  ArrayNotEmpty, ArrayUnique,
   IsArray,
   IsBoolean,
   IsDateString,
@@ -9,7 +9,7 @@
   IsInt,
   IsLatitude,
   IsLongitude,
-  IsNotEmpty,
+  IsNotEmpty, IsNotEmptyObject,
   IsOptional,
   IsString,
   Length,
@@ -69,6 +69,7 @@ export class CreateOfferDto {
     message: `Должно быть ровно ${OfferValidation.PhotosCount} фотографий жилья`,
   })
   @IsString({ each: true, message: 'Каждая фотография должна быть строкой-ссылкой' })
+  @IsNotEmpty({ each: true, message: 'Ссылка на фотографию не может быть пустой' })
   public photosLinks!: string[];
 
   @IsBoolean({ message: 'Флаг isPremium должен быть булевым значением' })
@@ -94,10 +95,12 @@ export class CreateOfferDto {
 
   @IsArray({ message: 'Удобства должны быть переданы массивом' })
   @ArrayNotEmpty({ message: 'Выберите хотя бы одно удобство' })
+  @ArrayUnique({ message: 'Удобства не должны дублироваться' })
   @IsIn(AMENITIES, { each: true, message: 'Недопустимое значение в списке удобств' })
   public amenities!: Amenity[];
 
   @ValidateNested()
   @Type(() => CoordinatesDto)
+  @IsNotEmptyObject()
   public location!: CoordinatesDto;
 }

@@ -10,8 +10,8 @@ export class CLIApplication {
     private readonly defaultCommand: string = '--help'
   ) {}
 
-  public registerCommands(commandList: Command[]): void {
-    commandList.forEach((command) => {
+  public registerCommands(commands: Command[]): void {
+    commands.forEach((command) => {
       if (Object.hasOwn(this.commands, command.getName())) {
         throw new Error(`Command ${command.getName()} is already registered`);
       }

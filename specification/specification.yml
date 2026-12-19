@@ -47,6 +47,9 @@ paths:
         "400":
           description: Ошибка валидации данных.
 
+        "403":
+          description: Авторизованные пользователи не могут регистрироваться повторно.
+
         "409":
           description: Пользователь с таким email уже существует.
 
@@ -155,6 +158,9 @@ paths:
                 items:
                   $ref: '#/components/schemas/offer'
 
+        "400":
+          description: Некорректный параметр limit.
+
     post:
       tags:
         - offers
@@ -207,6 +213,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/offerDetails'
+
+        "400":
+          description: Некорректный ObjectID.
 
         "404":
           description: Предложение не найдено.
@@ -275,6 +284,9 @@ paths:
         "204":
           description: Предложение успешно удалено.
 
+        "400":
+          description: Некорректный ObjectID.
+
         "401":
           description: Пользователь не авторизован.
 
@@ -315,6 +327,9 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/offer'
+
+        "400":
+          description: Неизвестный город.
 
   /offers/favorites:
     get:
@@ -377,6 +392,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/offerDetails'
+
+        "400":
+          description: Некорректный ObjectID или статус избранного.
 
         "401":
           description: Пользователь не авторизован.
@@ -738,6 +756,8 @@ components:
         commentsCount:
           type: integer
           example: 5
+        location:
+          $ref: '#/components/schemas/coordinates'
 
     offerDetails:
       type: object

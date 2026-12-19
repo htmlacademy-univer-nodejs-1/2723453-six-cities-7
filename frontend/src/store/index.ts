@@ -18,7 +18,8 @@ const store = configureStore({
   }),
 });
 
-store.dispatch(fetchUserStatus());
-store.dispatch(fetchOffers());
+store.dispatch(fetchUserStatus()).finally(() => {
+  store.dispatch(fetchOffers());
+});
 
 export default store;

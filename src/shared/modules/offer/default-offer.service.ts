@@ -7,6 +7,7 @@ import { OfferDocument } from './offer.model.js';
 import { CreateOfferDto } from './dto/create-offer.dto.js';
 import { UpdateOfferDto } from './dto/update-offer.dto.js';
 import { CommentDocument } from '../comment/index.js';
+import { UserDocument } from '../user/user.model.js';
 import {
   DEFAULT_COMMENTS_COUNT,
   OfferCount,
@@ -19,10 +20,11 @@ export class DefaultOfferService implements OfferServiceInterface {
   constructor(
     @inject(Component.Logger) private readonly logger: Logger,
     @inject(Component.OfferModel) private readonly offerModel: Model<OfferDocument>,
-    @inject(Component.CommentModel) private readonly commentModel: Model<CommentDocument>
+    @inject(Component.CommentModel) private readonly commentModel: Model<CommentDocument>,
+    @inject(Component.UserModel) private readonly userModel: Model<UserDocument>,
   ) {}
 
-  private get offerPipeline(): PipelineStage[] {
+  private static get pipelineStages(): PipelineStage[] {
     return [
       {
         $lookup: {
@@ -88,7 +90,7 @@ export class DefaultOfferService implements OfferServiceInterface {
     const [offer] = await this.offerModel
       .aggregate<OfferDocument>([
         { $match: { _id: new Types.ObjectId(offerId) } },
-        ...this.offerPipeline,
+        ...DefaultOfferService.pipelineStages,
       ])
       .exec();
 
@@ -98,7 +100,7 @@ export class DefaultOfferService implements OfferServiceInterface {
   public async find(count: number = OfferCount.Default): Promise<OfferDocument[]> {
     return this.offerModel
       .aggregate<OfferDocument>([
-        ...this.offerPipeline,
+        ...DefaultOfferService.pipelineStages,
         { $sort: { postDate: SortType.Down } },
         { $limit: count },
       ])
@@ -109,7 +111,7 @@ export class DefaultOfferService implements OfferServiceInterface {
     return this.offerModel
       .aggregate<OfferDocument>([
         { $match: { city, isPremium: true } },
-        ...this.offerPipeline,
+        ...DefaultOfferService.pipelineStages,
         { $sort: { postDate: SortType.Down } },
         { $limit: OfferCount.Premium },
       ])
@@ -125,8 +127,14 @@ export class DefaultOfferService implements OfferServiceInterface {
     const deletedOffer = await this.offerModel.findByIdAndDelete(offerId).exec();
 
     if (deletedOffer) {
-      await this.commentModel.deleteMany({ offerId }).exec();
-      this.logger.info(`Предложение ${offerId} и все его комментарии успешно удалены.`);
+      await Promise.all([
+        this.commentModel.deleteMany({ offerId }).exec(),
+        this.userModel.updateMany(
+          { favoriteOffers: offerId },
+          { $pull: { favoriteOffers: offerId } }
+        ).exec(),
+      ]);
+      this.logger.info(`Предложение ${offerId}, его комментарии и ссылки в избранном успешно удалены.`);
     }
 
     return deletedOffer;

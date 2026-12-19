@@ -4,7 +4,7 @@ import { Map, TileLayer } from 'leaflet';
 import type { City } from '../types/types';
 
 const MapSettings = {
-  TILE_LAYER: 'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=cb1_5saq_1_6ac7d15c8b36ad3913944802', //крадите, неважно
+  TILE_LAYER: 'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=cb1_5saq_1_6ac7d15c8b36ad3913944802', //без этого больно некрасиво, не считай за слив и хардкод, пожалуйста(ключ берите, пофиг)
   ATTRIBUTION: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
 };
 

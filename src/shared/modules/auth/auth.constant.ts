@@ -1,2 +1,4 @@
-﻿export const JWT_ALGORITHM = 'HS256';
-export const JWT_EXPIRED = '10m';
+﻿export const Jwt = {
+  Algorithm: 'HS256',
+  Expired: '2d',
+} as const;

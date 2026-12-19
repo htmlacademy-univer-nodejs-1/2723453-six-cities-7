@@ -1,5 +1,13 @@
-﻿import { Expose } from 'class-transformer';
+﻿import { Expose, Type } from 'class-transformer';
 import { CityName, HousingType, Coordinates } from '../../../types/index.js';
+
+export class CoordinatesRdo implements Coordinates {
+  @Expose()
+  public latitude!: number;
+
+  @Expose()
+  public longitude!: number;
+}
 
 export class OfferRdo {
   @Expose()
@@ -36,5 +44,6 @@ export class OfferRdo {
   public commentsCount!: number;
 
   @Expose()
-  public location!: Coordinates;
+  @Type(() => CoordinatesRdo)
+  public location!: CoordinatesRdo;
 }

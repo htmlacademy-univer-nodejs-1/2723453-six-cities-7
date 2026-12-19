@@ -5,6 +5,8 @@ import {TSVOfferGenerator} from '../../shared/libs/offer-generator/index.js';
 import {getErrorMessage} from '../../shared/helpers/index.js';
 import {TSVFileWriter} from '../../shared/libs/file-writer/index.js';
 
+const DECIMAL_RADIX = 10;
+
 export class GenerateCommand implements Command {
   private initialData!: MockServerData;
 
@@ -14,7 +16,7 @@ export class GenerateCommand implements Command {
 
   public async execute(...parameters: string[]): Promise<void> {
     const [count, filepath, url] = parameters;
-    const offerCount = Number.parseInt(count, 10);
+    const offerCount = Number.parseInt(count, DECIMAL_RADIX);
 
     try {
       await this.load(url);
@@ -53,5 +55,7 @@ export class GenerateCommand implements Command {
     for (let i = 0; i < offerCount; i++) {
       await tsvFileWriter.write(tsvOfferGenerator.generate());
     }
+
+    await tsvFileWriter.close();
   }
 }
